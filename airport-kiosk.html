@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>셀프 체크인 키오스크</title>
+<style>
+  :root{
+    --navy:#0b1f3a; --navy2:#13305a; --sky:#1e88e5; --sky2:#64b5f6;
+    --bg:#f3f6fa; --card:#fff; --line:#dbe3ee; --text:#14213d; --sub:#5b6b82;
+    --ok:#17a34a; --warn:#e8590c; --err:#d62828; --gold:#f2b705;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#1b1f26;overflow:hidden;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;color:var(--text);user-select:none}
+  #stage{position:absolute;left:50%;top:50%;width:720px;height:1280px;transform-origin:center center;
+    background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);display:flex;flex-direction:column}
+
+  /* header */
+  header{background:var(--navy);color:#fff;padding:22px 32px;display:flex;align-items:center;justify-content:space-between;flex:none}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.3px}
+  .brand .logo{width:38px;height:38px;border-radius:10px;background:var(--sky);display:grid;place-items:center;font-size:22px}
+  .net{font-size:12px;font-weight:700;padding:4px 10px 4px 22px;border-radius:999px;background:rgba(255,255,255,.1);position:relative;opacity:.85;letter-spacing:0}
+  .net::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#9aa6b6}
+  .net.on::before{background:#22c55e}.net.wait::before{background:#f2b705}.net.off::before,.net.deny::before{background:#ef4444}
+  .clock{text-align:right;font-size:14px;opacity:.8;line-height:1.35}
+  .clock b{display:block;font-size:24px;opacity:1;font-variant-numeric:tabular-nums}
+
+  /* progress */
+  .steps{display:flex;gap:6px;padding:16px 32px 0;flex:none}
+  .steps div{flex:1;height:6px;border-radius:3px;background:var(--line);transition:.3s}
+  .steps div.on{background:var(--sky)}
+  .steps.hidden{visibility:hidden}
+
+  main{flex:1;position:relative;overflow:hidden}
+  .screen{position:absolute;inset:0;padding:28px 32px 32px;display:none;flex-direction:column;animation:fade .35s ease}
+  .screen.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+
+  h1{font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.25}
+  h2{font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.3}
+  .lead{font-size:19px;color:var(--sub);margin-top:10px;line-height:1.5}
+  .grow{flex:1}
+
+  /* buttons */
+  .btn{border:none;border-radius:18px;font:inherit;font-size:22px;font-weight:700;padding:22px 28px;cursor:pointer;transition:transform .08s,filter .2s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--sky);color:#fff}
+  .btn.primary:disabled{background:#b8c7da;cursor:default}
+  .btn.ghost{background:#fff;color:var(--text);border:2px solid var(--line)}
+  .btn.dark{background:var(--navy);color:#fff}
+  .btn.warn{background:var(--warn);color:#fff}
+  .row{display:flex;gap:14px}
+  .row .btn{flex:1}
+  .footer{display:flex;gap:14px;margin-top:20px}
+  .footer .btn.ghost{flex:0 0 190px}
+  .footer .btn.primary,.footer .btn.dark,.footer .btn.warn{flex:1}
+
+  /* home */
+  .hero{background:linear-gradient(160deg,var(--navy2),var(--navy));color:#fff;border-radius:26px;padding:34px;position:relative;overflow:hidden}
+  .hero::after{content:"✈";position:absolute;right:-10px;top:-30px;font-size:210px;opacity:.07;transform:rotate(-20deg)}
+  .hero h1{color:#fff}
+  .hero p{opacity:.8;font-size:19px;margin-top:10px}
+  .menu{display:flex;flex-direction:column;gap:22px;margin-top:28px}
+  .tile{display:flex;align-items:center;gap:26px;background:#fff;border-radius:26px;padding:34px 32px;border:2px solid var(--line);cursor:pointer;transition:.15s;text-align:left;font:inherit;color:inherit}
+  .tile:active{transform:scale(.98);border-color:var(--sky)}
+  .tile .ic{width:110px;height:110px;border-radius:24px;display:grid;place-items:center;font-size:58px;flex:none}
+  .tile.t1 .ic{background:#e3f0fd}
+  .tile.t2 .ic{background:#fff1e0}
+  .tile h3{font-size:32px;font-weight:800;letter-spacing:-.6px}
+  .tile p{font-size:18px;color:var(--sub);margin-top:6px;line-height:1.45}
+  .tile .arr{margin-left:auto;font-size:40px;color:var(--sky)}
+  .notice{margin-top:auto;background:#fff;border-radius:18px;padding:20px 24px;font-size:16px;color:var(--sub);line-height:1.6;border:1px solid var(--line)}
+  .notice b{color:var(--text)}
+
+  /* identify */
+  .methods{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+  .method{background:#fff;border:2px solid var(--line);border-radius:20px;padding:24px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+  .method:active{border-color:var(--sky)}
+  .method .e{font-size:44px}
+  .method b{display:block;font-size:20px;margin-top:8px}
+  .method span{font-size:15px;color:var(--sub)}
+  .codebox{margin-top:22px;background:#fff;border:3px solid var(--sky);border-radius:18px;height:92px;display:flex;align-items:center;justify-content:center;gap:12px}
+  .codebox .ch{width:58px;height:64px;border-bottom:4px solid var(--line);display:grid;place-items:center;font-size:40px;font-weight:800;font-family:ui-monospace,Menlo,monospace}
+  .codebox .ch.cur{border-color:var(--sky);animation:blink 1s infinite}
+  @keyframes blink{50%{border-color:transparent}}
+  .err{color:var(--err);font-size:17px;font-weight:700;text-align:center;min-height:26px;margin-top:10px}
+  .kb{margin-top:8px;display:flex;flex-direction:column;gap:9px}
+  .kb .r{display:flex;gap:8px;justify-content:center}
+  .kb button{flex:0 0 58px;height:64px;border:none;border-radius:12px;background:#fff;box-shadow:0 2px 0 #c9d3e0;font:inherit;font-size:24px;font-weight:700;color:var(--text);cursor:pointer}
+  .kb button:active{background:#e3f0fd;transform:translateY(2px);box-shadow:none}
+  .kb button.wide{flex:0 0 130px;font-size:18px}
+  .hint{font-size:15px;color:var(--sub);text-align:center;margin-top:12px}
+  .hint code{background:#e8eef6;padding:2px 8px;border-radius:6px;font-weight:700;color:var(--text)}
+
+  /* scan overlay */
+  .scan{position:absolute;inset:0;background:rgba(11,31,58,.92);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:20}
+  .scan.on{display:flex}
+  .scanner{width:380px;height:260px;border:4px solid var(--sky2);border-radius:20px;position:relative;overflow:hidden;background:rgba(255,255,255,.04)}
+  .scanner .doc{position:absolute;inset:40px 60px;border-radius:10px;background:linear-gradient(135deg,#2a4a7a,#1a3560);display:grid;place-items:center;font-size:70px}
+  .scanner .beam{position:absolute;left:0;right:0;height:4px;background:var(--sky2);box-shadow:0 0 22px 6px var(--sky2);animation:beam 1.2s ease-in-out infinite alternate}
+  @keyframes beam{from{top:6%}to{top:92%}}
+  .scan p{font-size:24px;font-weight:700;margin-top:30px}
+  .scan small{opacity:.7;font-size:17px;margin-top:8px}
+
+  /* cards */
+  .card{background:#fff;border-radius:22px;padding:26px 28px;border:1px solid var(--line)}
+  .route{display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px}
+  .route .ap b{display:block;font-size:56px;font-weight:900;letter-spacing:-1px;line-height:1}
+  .route .ap span{font-size:17px;color:var(--sub)}
+  .route .ap.r{text-align:right}
+  .route .mid{flex:1;margin:0 18px;border-top:3px dashed var(--line);position:relative;text-align:center}
+  .route .mid i{position:absolute;left:50%;top:-22px;transform:translateX(-50%);background:#fff;padding:0 10px;font-style:normal;font-size:30px;color:var(--sky)}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;margin-top:22px}
+  .kv div span{display:block;font-size:15px;color:var(--sub)}
+  .kv div b{font-size:22px;font-weight:800}
+  .pax{display:flex;align-items:center;gap:16px;margin-top:18px}
+  .pax .av{width:64px;height:64px;border-radius:50%;background:#e3f0fd;display:grid;place-items:center;font-size:30px}
+  .pax b{font-size:24px}.pax span{display:block;color:var(--sub);font-size:16px}
+  .tag{display:inline-block;padding:6px 14px;border-radius:999px;font-size:15px;font-weight:700}
+  .tag.ok{background:#dcfce7;color:var(--ok)}
+  .tag.wait{background:#fff4d6;color:#a76b00}
+
+  /* seat map */
+  .legend{display:flex;gap:22px;margin-top:14px;font-size:16px;color:var(--sub)}
+  .legend i{display:inline-block;width:20px;height:20px;border-radius:6px;vertical-align:-4px;margin-right:6px}
+  .plane{flex:1;margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:120px 120px 22px 22px;padding:60px 30px 18px;overflow-y:auto}
+  .plane::-webkit-scrollbar{width:0}
+  .seatrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}
+  .seatrow .num{width:40px;text-align:center;font-size:16px;font-weight:700;color:var(--sub)}
+  .seatrow .aisle{width:40px}
+  .colhead{display:flex;justify-content:center;gap:10px;margin-bottom:10px;font-weight:800;color:var(--sub);font-size:17px}
+  .colhead span{width:62px;text-align:center}.colhead .sp{width:40px}
+  .seat{width:62px;height:62px;border-radius:14px 14px 10px 10px;border:none;font:inherit;font-size:15px;font-weight:700;cursor:pointer;background:#e3f0fd;color:var(--navy);position:relative}
+  .seat.taken{background:#d5dbe4;color:transparent;cursor:not-allowed}
+  .seat.taken::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#9aa6b6;font-size:20px}
+  .seat.exit{background:#fff4d6}
+  .seat.sel{background:var(--sky);color:#fff;box-shadow:0 0 0 4px #bcdcfb}
+  .exitrow{text-align:center;font-size:14px;color:#a76b00;font-weight:700;margin:4px 0 12px}
+  .selinfo{margin-top:14px;font-size:20px;text-align:center;min-height:30px}
+  .selinfo b{color:var(--sky);font-size:26px}
+
+  /* printing */
+  .printer{margin:30px auto 0;width:560px;position:relative}
+  .slot{height:34px;background:#2b3442;border-radius:12px;position:relative;z-index:2;box-shadow:inset 0 -6px 0 #1a2029}
+  .slot::after{content:"";position:absolute;left:30px;right:30px;top:14px;height:6px;background:#0c0f14;border-radius:3px}
+  .paperwrap{height:0;overflow:hidden;transition:height 2.6s cubic-bezier(.3,.7,.3,1);margin:-10px 20px 0;position:relative;z-index:1}
+  .paperwrap.out{height:var(--h)}
+  .printing-text{text-align:center;font-size:22px;font-weight:700;margin-top:24px;min-height:34px}
+  .dots::after{content:"";animation:dots 1.2s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+  /* boarding pass */
+  .bp{background:#fff;border-radius:0 0 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.12);display:flex;overflow:hidden}
+  .bp .main{flex:1;padding:22px 24px;border-right:2px dashed #cfd8e3}
+  .bp .stub{width:150px;padding:22px 16px;background:#f7fafd}
+  .bp .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--sky);letter-spacing:1px}
+  .bp .fromto{display:flex;align-items:baseline;gap:12px;margin:10px 0}
+  .bp .fromto b{font-size:40px;font-weight:900}
+  .bp .fromto i{font-style:normal;color:var(--sky)}
+  .bp .g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .bp .g span{display:block;font-size:11px;color:var(--sub);letter-spacing:.5px}
+  .bp .g b{font-size:17px}
+  .bp .stub span{display:block;font-size:11px;color:var(--sub);margin-top:8px}
+  .bp .stub b{font-size:16px}
+  .barcode{display:flex;height:46px;gap:2px;margin-top:14px}
+  .barcode i{background:#111;display:block}
+  .qr{width:100px;height:100px;margin-top:12px;display:grid;grid-template-columns:repeat(15,1fr)}
+  .qr i{background:#111}.qr i.w{background:transparent}
+
+  /* bag tag */
+  .bagtag{background:#fff;border-radius:0 0 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:20px 24px;border-top:8px solid var(--gold)}
+  .bagtag .dest{display:flex;justify-content:space-between;align-items:center}
+  .bagtag .dest b{font-size:62px;font-weight:900;letter-spacing:-1px}
+  .bagtag .dest span{font-size:16px;color:var(--sub);text-align:right}
+  .bagtag .info{display:flex;justify-content:space-between;font-size:16px;margin-top:6px;color:var(--sub)}
+  .bagtag .info b{color:var(--text)}
+
+  /* bag steps */
+  .counter{display:flex;align-items:center;justify-content:center;gap:40px;margin-top:30px}
+  .counter button{width:96px;height:96px;border-radius:50%;border:3px solid var(--line);background:#fff;font-size:46px;font-weight:700;cursor:pointer;color:var(--navy)}
+  .counter button:disabled{opacity:.3}
+  .counter .n{font-size:110px;font-weight:900;width:150px;text-align:center;font-variant-numeric:tabular-nums}
+  .allow{margin-top:24px;text-align:center;font-size:19px;color:var(--sub);line-height:1.6}
+  .allow b{color:var(--text)}
+  .extra{margin-top:16px;background:#fff4e8;border:2px solid #ffd0a8;color:#9a3b00;border-radius:16px;padding:16px 20px;font-size:17px;line-height:1.5;display:none}
+  .extra.on{display:block}
+
+  .dg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+  .dg div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 10px;text-align:center}
+  .dg div .e{font-size:42px;position:relative;display:inline-block}
+  .dg div .e::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:5px;background:var(--err);transform:rotate(-35deg);border-radius:3px}
+  .dg div b{display:block;font-size:16px;margin-top:8px}
+  .dg div span{font-size:13px;color:var(--sub)}
+  .agree{display:flex;align-items:center;gap:16px;margin-top:22px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:22px;cursor:pointer;font-size:19px;font-weight:700;line-height:1.4}
+  .agree .box{width:40px;height:40px;border-radius:10px;border:3px solid var(--line);flex:none;display:grid;place-items:center;font-size:26px;color:#fff;transition:.15s}
+  .agree.on{border-color:var(--sky)}
+  .agree.on .box{background:var(--sky);border-color:var(--sky)}
+
+  .scale{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:28px;text-align:center}
+  .belt{height:200px;border-radius:18px;background:repeating-linear-gradient(90deg,#3a4352 0 30px,#323a47 30px 60px);position:relative;overflow:hidden;animation:none}
+  .belt.move{animation:belt .6s linear infinite}
+  @keyframes belt{to{background-position:60px 0}}
+  .suitcase{position:absolute;bottom:22px;left:50%;font-size:120px;transform:translate(-50%,-260px);transition:transform .7s cubic-bezier(.3,1.4,.5,1);line-height:1}
+  .suitcase.on{transform:translate(-50%,0)}
+  .suitcase.gone{transform:translate(380px,0);transition:transform 1.4s ease-in}
+  .weight{font-size:96px;font-weight:900;margin-top:18px;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+  .weight small{font-size:36px;color:var(--sub);margin-left:6px}
+  .wbar{height:16px;background:#e8eef6;border-radius:8px;overflow:hidden;margin:10px 30px 0;position:relative}
+  .wbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s,background .3s}
+  .wbar::after{content:"";position:absolute;top:0;bottom:0;left:var(--lim);width:3px;background:var(--navy)}
+  .wmsg{font-size:20px;font-weight:700;margin-top:14px;min-height:30px}
+  .bagdots{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  .bagdots i{width:16px;height:16px;border-radius:50%;background:var(--line)}
+  .bagdots i.done{background:var(--ok)}.bagdots i.now{background:var(--sky)}
+
+  /* done */
+  .done{align-items:center;justify-content:center;text-align:center}
+  .check{width:150px;height:150px;border-radius:50%;background:#dcfce7;display:grid;place-items:center;margin:0 auto 26px}
+  .check svg{width:80px;height:80px}
+  .check path{stroke:var(--ok);stroke-width:10;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;animation:draw .6s .2s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .next{margin-top:30px;width:100%;text-align:left}
+  .next li{list-style:none;display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--line);font-size:19px;line-height:1.45}
+  .next li:last-child{border:none}
+  .next li .n{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+  .autohome{margin-top:20px;color:var(--sub);font-size:16px}
+
+  /* modal */
+  .modal{position:absolute;inset:0;background:rgba(11,31,58,.6);display:none;align-items:center;justify-content:center;z-index:30}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:26px;padding:36px;width:560px;text-align:center}
+  .modal .box h2{margin-bottom:12px}
+  .modal .box p{font-size:19px;color:var(--sub);line-height:1.5}
+  .modal .cd{font-size:80px;font-weight:900;color:var(--sky);margin:16px 0}
+  .modal .row{margin-top:20px}
+
+  /* staff entry button on home */
+  .tile.t3 .ic{background:#e6f6ec}
+  .fl-list{flex:1;overflow-y:auto;margin-top:20px;display:flex;flex-direction:column;gap:14px;padding-bottom:4px}
+  .fl-list::-webkit-scrollbar{width:0}
+  .flc{background:#fff;border:2px solid var(--line);border-radius:22px;padding:20px 24px;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:.15s;flex:none}
+  .flc:active{transform:scale(.98);border-color:var(--sky)}
+  .flc:disabled{opacity:.5;cursor:not-allowed}
+  .flc .t{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:800;color:var(--sky)}
+  .flc .route{margin:12px 0 6px}
+  .flc .route .ap b{font-size:46px}
+  .flc .route .ap span{font-size:15px}
+  .flc .b{font-size:17px;color:var(--sub)}
+  .flc .b b{color:var(--text)}
+  .seatchip{font-size:15px;font-weight:800;padding:6px 12px;border-radius:999px;background:#dcfce7;color:var(--ok)}
+  .seatchip.low{background:#fff1e0;color:var(--warn)}
+  .seatchip.out{background:#eceff3;color:#8a96a8}
+  .mini-fl{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 20px;margin-top:18px;display:flex;align-items:center;gap:16px;font-size:17px;color:var(--sub)}
+  .mini-fl b{font-size:24px;color:var(--text)}
+  .bigform label{display:block;font-size:17px;font-weight:700;color:var(--sub);margin-top:20px}
+  .bigform input{display:block;width:100%;font:inherit;font-size:28px;font-weight:700;color:var(--text);padding:18px 20px;border:3px solid var(--line);border-radius:16px;margin-top:8px;background:#fff;user-select:text}
+  .bigform input:focus{outline:none;border-color:var(--sky)}
+  .bigform input.bad{border-color:var(--err);background:#fff5f5}
+  .bigform .two{display:flex;gap:14px}.bigform .two>label{flex:1}
+  .seg{display:flex;gap:12px;margin-top:8px}
+  .seg button{flex:1;padding:18px;border:3px solid var(--line);border-radius:16px;background:#fff;font:inherit;font-size:21px;font-weight:700;color:var(--sub);cursor:pointer}
+  .seg button.on{border-color:var(--sky);background:#e3f0fd;color:var(--navy)}
+  .codebig{font-family:ui-monospace,Menlo,monospace;font-size:76px;font-weight:900;letter-spacing:14px;background:#fff;border:3px dashed var(--sky);border-radius:22px;padding:20px 20px 20px 34px;margin-top:26px;color:var(--navy)}
+  .mk-sum{margin-top:22px;font-size:19px;color:var(--sub);line-height:1.6}
+  .mk-sum b{color:var(--text)}
+
+  /* admin */
+  #s-admin{background:#eef2f7;padding:22px 26px 24px}
+  .ad-head{display:flex;justify-content:space-between;align-items:center}
+  .ad-head button{border:none;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-size:17px;font-weight:700;padding:12px 18px;cursor:pointer}
+  .tabs{display:flex;gap:8px;margin-top:16px}
+  .tabs button{flex:1;padding:14px 6px;border:none;border-radius:14px;background:#dfe6ef;font:inherit;font-size:18px;font-weight:800;color:var(--sub);cursor:pointer}
+  .tabs button.on{background:var(--navy);color:#fff}
+  #ad-body{flex:1;overflow-y:auto;margin-top:14px;padding-right:2px}
+  .ad-tools{display:flex;gap:10px;margin-bottom:12px}
+  .ad-tools button{flex:1;border:none;border-radius:14px;padding:16px;font:inherit;font-size:17px;font-weight:800;cursor:pointer;background:var(--sky);color:#fff}
+  .ad-tools button.sub{background:#fff;color:var(--sub);border:1px solid var(--line)}
+  .ad-item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .ad-item .code{font-family:ui-monospace,Menlo,monospace;font-size:20px;font-weight:900;letter-spacing:2px;background:#e3f0fd;color:var(--navy);padding:6px 10px;border-radius:10px;flex:none}
+  .ad-item .meta{flex:1;font-size:15px;color:var(--sub);line-height:1.45;min-width:0}
+  .ad-item .meta b{color:var(--text);font-size:17px}
+  .ad-item .acts{display:flex;gap:6px;flex:none}
+  .ad-item .acts button{border:none;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:#eef3f9;color:var(--navy)}
+  .ad-item .acts button.del{background:#fdecec;color:var(--err)}
+  .ad-item .acts button.pv{background:var(--navy);color:#fff}
+  .ad-empty{text-align:center;color:var(--sub);padding:30px;font-size:17px}
+  .stepper{display:flex;align-items:center;gap:6px;flex:none;background:#f3f6fa;border-radius:12px;padding:4px}
+  .stepper button{width:38px;height:38px;border-radius:10px;border:none;background:#fff;font:inherit;font-size:22px;font-weight:800;color:var(--navy);cursor:pointer}
+  .stepper b{min-width:62px;text-align:center;font-size:16px}
+  .stepper small{display:block;font-size:11px;color:var(--sub);font-weight:600}
+  .modal .box.wide{width:640px;text-align:left;max-height:1160px;overflow-y:auto}
+  .modal .box.wide h2{text-align:left}
+  .modal .box.wide .row{margin-top:22px}
+  .pvwrap{margin-top:14px;background:#2b3442;border-radius:16px;padding:16px;overflow:hidden}
+  .pvwrap .bp{border-radius:12px;transform-origin:top left}
+  #s-home .hero{padding:24px 34px}
+  #s-home .hero h1{font-size:30px}
+  #s-home .menu{gap:16px;margin-top:20px}
+  #s-home .tile{padding:24px 32px}
+  #s-home .tile .ic{width:90px;height:90px;font-size:48px}
+
+  /* PIN */
+  .pindots{display:flex;gap:18px;justify-content:center;margin:22px 0}
+  .pindots i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line)}
+  .pindots i.on{background:var(--navy);border-color:var(--navy)}
+  .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .pinpad button{height:72px;border:none;border-radius:16px;background:#eef3f9;font:inherit;font-size:30px;font-weight:800;color:var(--navy);cursor:pointer}
+  .pinpad button:active{background:#dbe7f5}
+
+  /* staff screen */
+  #s-staff{padding:20px 28px 24px;background:#eef2f7}
+  .st-head{display:flex;justify-content:space-between;align-items:center}
+  .st-head .tag{background:var(--navy);color:#fff}
+  .st-pv{margin-top:14px;background:#2b3442;border-radius:18px;padding:16px 16px 18px;flex:none}
+  .st-pv .lbl{color:#cfd8e3;font-size:14px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between}
+  .st-pv .bp{border-radius:12px;transform-origin:top left}
+  .sscroll{flex:1;overflow-y:auto;margin-top:14px;padding-right:4px}
+  .sscroll::-webkit-scrollbar{width:6px}.sscroll::-webkit-scrollbar-thumb{background:#c3cfdd;border-radius:3px}
+  .sec{background:#fff;border-radius:18px;padding:18px 20px;margin-bottom:14px;border:1px solid var(--line)}
+  .sec-t{font-size:17px;font-weight:800;margin-bottom:12px;color:var(--navy2)}
+  .form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+  .form label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:700;color:var(--sub)}
+  .form label.full{grid-column:1/-1}
+  .form label em{font-style:normal;color:var(--err)}
+  .form input,.form select{font:inherit;font-size:19px;font-weight:600;color:var(--text);padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;user-select:text;width:100%}
+  .form input:focus,.form select:focus{outline:none;border-color:var(--sky)}
+  .form input.bad{border-color:var(--err);background:#fff5f5}
+  .form .two{display:flex;gap:8px}
+  .st-list .item{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .st-list .item:last-child{border:none}
+  .st-list .code{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:900;letter-spacing:2px;background:#e3f0fd;color:var(--navy);padding:6px 10px;border-radius:10px}
+  .st-list .meta{flex:1;font-size:15px;color:var(--sub);line-height:1.4}
+  .st-list .meta b{color:var(--text);font-size:17px}
+  .st-list .item button{border:none;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;background:#eef3f9;color:var(--navy)}
+  .st-list .item button.del{background:#fdecec;color:var(--err)}
+  .st-list .empty{color:var(--sub);font-size:16px;text-align:center;padding:14px}
+  .st-list .item.editing{background:#f2f8ff;margin:0 -20px;padding:14px 20px}
+  #s-staff .footer{margin-top:14px}
+  #s-staff .footer .btn{padding:20px 18px;font-size:20px}
+  #s-staff .footer .btn.ghost{flex:0 0 140px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="brand"><div class="logo">✈</div>SELF CHECK-IN<span id="net" class="net"></span></div>
+    <div class="clock" onclick="clockTap()"><b id="time">--:--</b><span id="date"></span></div>
+  </header>
+  <div class="steps hidden" id="steps"></div>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen active" id="s-home">
+      <div class="hero">
+        <h1>안녕하세요!<br>무엇을 도와드릴까요?</h1>
+        <p>원하시는 서비스를 선택해 주세요</p>
+      </div>
+      <div class="menu">
+        <button class="tile t1" onclick="startFlow('checkin')">
+          <div class="ic">🎫</div>
+          <div><h3>탑승권 발급</h3><p>예약 조회 · 좌석 선택 ·<br>탑승권 출력</p></div>
+          <div class="arr">›</div>
+        </button>
+        <button class="tile t2" onclick="startFlow('bag')">
+          <div class="ic">🧳</div>
+          <div><h3>수하물 위탁</h3><p>탑승권 스캔 · 무게 측정 ·<br>수하물 태그 출력</p></div>
+          <div class="arr">›</div>
+        </button>
+        <button class="tile t3" onclick="startFlow('make')">
+          <div class="ic">🖨️</div>
+          <div><h3>탑승권 만들기</h3><p>항공편 선택 · 탑승객 입력 ·<br>예약번호 발급</p></div>
+          <div class="arr">›</div>
+        </button>
+      </div>
+      <div class="notice">
+        <b>안내</b> · 국제선은 출발 <b>1시간 전</b>, 국내선은 <b>40분 전</b>까지 체크인을 완료해 주세요.<br>
+        수하물 위탁은 탑승권 발급 후 이용하실 수 있습니다.
+      </div>
+    </section>
+
+    <!-- IDENTIFY -->
+    <section class="screen" id="s-identify">
+      <h2 id="id-title">예약을 조회합니다</h2>
+      <p class="lead" id="id-lead">여권을 스캔하거나 예약번호 6자리를 입력해 주세요</p>
+      <div class="methods">
+        <button class="method" onclick="doScan()"><div class="e" id="scan-ic">🛂</div><b id="scan-lbl">여권 스캔</b><span>아래 스캐너에 올려주세요</span></button>
+        <button class="method" onclick="document.querySelector('.codebox').scrollIntoView()"><div class="e">⌨️</div><b>예약번호 입력</b><span>아래 키패드로 입력</span></button>
+      </div>
+      <div class="codebox" id="codebox"></div>
+      <div class="err" id="code-err"></div>
+      <div class="kb" id="kb"></div>
+      <div class="hint">데모 예약번호: <code>K7X2QP</code> (인천→LA) · <code>M3B9TR</code> (김포→하네다)<br>직원 모드에서 만든 예약번호도 조회됩니다</div>
+      <div class="grow"></div>
+      <div class="footer">
+        <button class="btn ghost" onclick="goHome()">처음으로</button>
+        <button class="btn primary" id="code-ok" disabled onclick="lookup()">조회하기</button>
+      </div>
+    </section>
+
+    <!-- CONFIRM BOOKING -->
+    <section class="screen" id="s-confirm">
+      <h2>예약 정보를 확인해 주세요</h2>
+      <p class="lead">정보가 맞으면 다음을 눌러주세요</p>
+      <div class="card" style="margin-top:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:18px;font-weight:800;color:var(--sky)" id="c-flight"></span>
+          <span class="tag wait" id="c-status">체크인 전</span>
+        </div>
+        <div class="route" style="margin-top:20px">
+          <div class="ap"><b id="c-from"></b><span id="c-fromc"></span></div>
+          <div class="mid"><i>✈</i></div>
+          <div class="ap r"><b id="c-to"></b><span id="c-toc"></span></div>
+        </div>
+        <div class="kv">
+          <div><span>출발일</span><b id="c-date"></b></div>
+          <div><span>출발 / 도착</span><b id="c-time"></b></div>
+          <div><span>탑승구</span><b id="c-gate"></b></div>
+          <div><span>탑승 시작</span><b id="c-board"></b></div>
+          <div><span>좌석 등급</span><b id="c-cls"></b></div>
+          <div><span>무료 수하물</span><b id="c-allow"></b></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div style="font-size:16px;color:var(--sub)">탑승객</div>
+        <div class="pax"><div class="av">👤</div><div><b id="c-name"></b><span id="c-ename"></span></div></div>
+      </div>
+      <div class="grow"></div>
+      <div class="footer">
+        <button class="btn ghost" onclick="back()">이전</button>
+        <button class="btn primary" onclick="go('seat')">좌석 선택하기</button>
+      </div>
+    </section>
+
+    <!-- SEAT -->
+    <section class="screen" id="s-seat">
+      <h2>좌석을 선택해 주세요</h2>
+      <div class="legend">
+        <span><i style="background:#e3f0fd"></i>선택 가능</span>
+        <span><i style="background:#d5dbe4"></i>선택 불가</span>
+        <span><i style="background:#fff4d6"></i>비상구석</span>
+        <span><i style="background:var(--sky)"></i>내 좌석</span>
+      </div>
+      <div class="plane" id="plane"></div>
+      <div class="selinfo" id="selinfo">좌석을 눌러 선택하세요</div>
+      <div class="footer">
+        <button class="btn ghost" onclick="back()">이전</button>
+        <button class="btn primary" id="seat-ok" disabled onclick="printBP()">탑승권 출력</button>
+      </div>
+    </section>
+
+    <!-- PRINT BP -->
+    <section class="screen" id="s-printbp">
+      <h2 id="pbp-title">탑승권을 출력하고 있습니다</h2>
+      <p class="lead" id="pbp-lead">아래 출력구에서 탑승권을 받아주세요</p>
+      <div class="printer"><div class="slot"></div><div class="paperwrap" id="bpwrap"></div></div>
+      <div class="printing-text" id="bp-msg"><span class="dots">출력 중</span></div>
+      <div class="grow"></div>
+      <div class="footer" id="bp-foot" style="visibility:hidden">
+        <button class="btn ghost" onclick="goHome()">완료</button>
+        <button class="btn dark" onclick="toBagFromCheckin()">🧳 이어서 수하물 위탁</button>
+      </div>
+    </section>
+
+    <!-- BAG COUNT -->
+    <section class="screen" id="s-bagcount">
+      <h2>위탁할 수하물 개수를<br>선택해 주세요</h2>
+      <p class="lead" id="bc-lead"></p>
+      <div class="counter">
+        <button id="bc-minus" onclick="setBags(-1)">−</button>
+        <div class="n" id="bc-n">1</div>
+        <button id="bc-plus" onclick="setBags(1)">+</button>
+      </div>
+      <div class="allow" id="bc-allow"></div>
+      <div class="extra" id="bc-extra"></div>
+      <div class="grow"></div>
+      <div class="footer">
+        <button class="btn ghost" onclick="back()">이전</button>
+        <button class="btn primary" onclick="go('danger')">다음</button>
+      </div>
+    </section>
+
+    <!-- DANGEROUS GOODS -->
+    <section class="screen" id="s-danger">
+      <h2>위탁 수하물 금지 물품</h2>
+      <p class="lead">아래 물품은 위탁 수하물에 넣을 수 없습니다.</p>
+      <div class="dg">
+        <div><div class="e">🔋</div><b>보조배터리</b><span>기내 휴대만 가능</span></div>
+        <div><div class="e">🔥</div><b>라이터 · 성냥</b><span>1개 휴대 가능</span></div>
+        <div><div class="e">🧴</div><b>인화성 물질</b><span>스프레이·페인트</span></div>
+        <div><div class="e">💣</div><b>폭발물</b><span>폭죽·화약류</span></div>
+        <div><div class="e">☣️</div><b>독성 물질</b><span>살충제·표백제</span></div>
+        <div><div class="e">🧪</div><b>부식성 물질</b><span>산·알칼리 용액</span></div>
+      </div>
+      <div class="agree" id="agree" onclick="toggleAgree()">
+        <div class="box">✓</div>
+        <div>위 물품이 수하물에 들어있지 않음을 확인합니다</div>
+      </div>
+      <div class="grow"></div>
+      <div class="footer">
+        <button class="btn ghost" onclick="back()">이전</button>
+        <button class="btn primary" id="dg-ok" disabled onclick="startWeigh()">확인</button>
+      </div>
+    </section>
+
+    <!-- WEIGH -->
+    <section class="screen" id="s-weigh">
+      <h2 id="w-title">수하물을 벨트 위에<br>올려주세요</h2>
+      <div class="bagdots" id="bagdots"></div>
+      <div class="scale">
+        <div class="belt" id="belt"><div class="suitcase" id="suitcase">🧳</div></div>
+        <div class="weight" id="wnum">0.0<small>kg</small></div>
+        <div class="wbar" id="wbar"><i id="wfill"></i></div>
+        <div class="wmsg" id="wmsg"></div>
+      </div>
+      <div class="paperwrap" id="tagwrap" style="margin:14px 60px 0"></div>
+      <div class="grow"></div>
+      <div class="footer" id="w-foot"></div>
+    </section>
+
+    <!-- DONE BAG -->
+    <section class="screen done" id="s-bagdone">
+      <div class="check"><svg viewBox="0 0 100 100"><path d="M25 52 L43 70 L76 34"/></svg></div>
+      <h1>수하물 위탁 완료</h1>
+      <p class="lead" id="bd-lead"></p>
+      <ul class="next card" id="bd-next">
+        <li><div class="n">1</div><div>수하물 영수증(태그 스티커)은 <b>도착 시까지 보관</b>해 주세요.</div></li>
+        <li><div class="n">2</div><div>출국장으로 이동하여 <b>보안 검색</b>을 받아주세요.</div></li>
+        <li><div class="n">3</div><div id="bd-gate"></div></li>
+      </ul>
+      <div class="autohome" id="autohome"></div>
+      <div class="grow"></div>
+      <button class="btn primary" style="width:100%" onclick="goHome()">처음 화면으로</button>
+    </section>
+
+    <!-- MAKE: 항공편 선택 -->
+    <section class="screen" id="s-mk-flight">
+      <h2>항공편을 선택해 주세요</h2>
+      <p class="lead">예약할 항공편을 눌러주세요</p>
+      <div class="fl-list" id="mk-list"></div>
+      <div class="footer"><button class="btn ghost" style="flex:1" onclick="goHome()">처음으로</button></div>
+    </section>
+
+    <!-- MAKE: 탑승객 -->
+    <section class="screen" id="s-mk-pax">
+      <h2>탑승객 정보를 입력해 주세요</h2>
+      <div class="mini-fl" id="mk-mini"></div>
+      <div class="bigform">
+        <label>한글 이름<input id="mk-name" placeholder="홍길동" autocomplete="off"></label>
+        <div class="two">
+          <label>영문 성<input id="mk-sur" placeholder="HONG" autocomplete="off"></label>
+          <label>영문 이름<input id="mk-given" placeholder="GILDONG" autocomplete="off"></label>
+        </div>
+        <label>성별</label>
+        <div class="seg" id="mk-title"><button data-v="MR" class="on">남성 (MR)</button><button data-v="MS">여성 (MS)</button></div>
+      </div>
+      <div class="err" id="mk-err" style="margin-top:18px"></div>
+      <div class="grow"></div>
+      <div class="footer">
+        <button class="btn ghost" onclick="back()">이전</button>
+        <button class="btn primary" onclick="mkSubmit()">예약하기</button>
+      </div>
+    </section>
+
+    <!-- MAKE: 완료 -->
+    <section class="screen done" id="s-mk-done">
+      <div class="check"><svg viewBox="0 0 100 100"><path d="M25 52 L43 70 L76 34"/></svg></div>
+      <h1>예약이 완료되었습니다</h1>
+      <p class="lead">아래 예약번호로 탑승권을 발급받을 수 있습니다</p>
+      <div class="codebig" id="mk-code"></div>
+      <div class="mk-sum" id="mk-sum"></div>
+      <div class="grow"></div>
+      <div class="row" style="width:100%">
+        <button class="btn ghost" onclick="goHome()">처음으로</button>
+        <button class="btn dark" onclick="mkToCheckin()">🎫 바로 탑승권 발급</button>
+      </div>
+    </section>
+
+    <!-- ADMIN (시계 5번 탭 + PIN) -->
+    <section class="screen" id="s-admin">
+      <div class="ad-head"><h2>🛠 직원 관리</h2><button onclick="goHome()">나가기</button></div>
+      <div class="tabs" id="ad-tabs">
+        <button data-t="bookings" class="on">예약 · 탑승권</button>
+        <button data-t="flights">항공편 · 좌석</button>
+        <button data-t="airlines">항공사</button>
+        <button data-t="airports">공항</button>
+      </div>
+      <div id="ad-body"></div>
+    </section>
+
+    <!-- scan overlay -->
+    <div class="scan" id="scan">
+      <div class="scanner"><div class="doc" id="scan-doc">🛂</div><div class="beam"></div></div>
+      <p id="scan-p">여권을 읽고 있습니다</p>
+      <small>움직이지 말고 잠시 기다려 주세요</small>
+    </div>
+
+    <!-- generic modal -->
+    <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
+  </main>
+</div>
+
+<script>
+/* ========== DATA (직원 화면에서 편집, 이 브라우저에 저장) ========== */
+const AIRCRAFT = { L:{name:'대형기 (3-4-3)',rows:[28,44],cols:'ABC DEFG HJK',exit:[31]}, S:{name:'소형기 (3-3)',rows:[10,26],cols:'ABC DEF',exit:[14]} };
+Object.values(AIRCRAFT).forEach(a=>a.cap=(a.rows[1]-a.rows[0]+1)*a.cols.replace(/ /g,'').length);
+const CLASSES = ['일반석 (Y)','프레스티지석 (C)','일등석 (F)'];
+const PASSPORT_DEMO = 'K7X2QP';
+function todayISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function defaultDB(){
+  const t=todayISO();
+  return {
+    airlines:{KE:'KOREAN AIR',OZ:'ASIANA',LJ:'JIN AIR','7C':'JEJU AIR'},
+    airports:{ICN:'서울/인천',GMP:'서울/김포',CJU:'제주',PUS:'부산/김해',NRT:'도쿄/나리타',HND:'도쿄/하네다',KIX:'오사카/간사이',BKK:'방콕',DAD:'다낭',LAX:'로스앤젤레스'},
+    flights:[
+      {id:'F1',al:'KE',no:'017',from:'ICN',to:'LAX',date:t,dep:'21:40',arr:'16:10',board:'20:50',gate:'248',ac:'L',bags:2,limit:23,remaining:24},
+      {id:'F2',al:'OZ',no:'1085',from:'GMP',to:'HND',date:t,dep:'22:10',arr:'00:25',board:'21:40',gate:'36',ac:'S',bags:1,limit:23,remaining:9},
+      {id:'F3',al:'7C',no:'1302',from:'ICN',to:'KIX',date:t,dep:'22:30',arr:'00:20',board:'21:50',gate:'12',ac:'S',bags:1,limit:15,remaining:3},
+      {id:'F4',al:'LJ',no:'027',from:'ICN',to:'DAD',date:t,dep:'23:55',arr:'02:50',board:'23:15',gate:'105',ac:'L',bags:1,limit:23,remaining:0},
+    ],
+    bookings:{
+      K7X2QP:{flightId:'F1',name:'홍길동',ename:'HONG / GILDONG MR',cls:'일반석 (Y)',presetSeat:null,checked:false,seat:null,created:1},
+      M3B9TR:{flightId:'F2',name:'김서연',ename:'KIM / SEOYEON MS',cls:'일반석 (Y)',presetSeat:null,checked:false,seat:null,created:2},
+    }
+  };
+}
+const DB_KEY='kiosk_db_v2';
+const DB = (()=>{ try{ const d=JSON.parse(localStorage.getItem(DB_KEY)||'null'); if(d&&d.flights&&d.bookings&&d.airlines&&d.airports) return d; }catch(e){} return defaultDB(); })();
+const BOOKINGS = DB.bookings;
+
+/* ========== Firebase Realtime Database 연동 ==========
+   아래 DB_URL에 Firebase Realtime Database 주소를 넣으면 모든 기기가 같은 데이터를 실시간으로 공유합니다.
+   비워두면 이 브라우저에만 저장됩니다. (SDK 없이 REST API 사용) */
+const DB_URL = 'https://tj-massage-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_PATH = 'kiosk';
+let snap = {};                       // 마지막으로 서버와 맞춘 상태 (경로별 JSON)
+function dbPaths(d){
+  const m={};
+  ['airlines','airports','bookings'].forEach(t=>Object.entries(d[t]||{}).forEach(([k,v])=>m[`${t}/${k}`]=v));
+  m.flights=d.flights;
+  return m;
+}
+function takeSnap(){ snap={}; Object.entries(dbPaths(DB)).forEach(([k,v])=>snap[k]=JSON.stringify(v)); }
+function saveDB(){
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){}
+  if(!DB_URL) return;
+  const cur=dbPaths(DB), upd={}, next={};
+  Object.entries(cur).forEach(([k,v])=>{ const j=JSON.stringify(v); next[k]=j; if(snap[k]!==j) upd[k]=v; });
+  Object.keys(snap).forEach(k=>{ if(!(k in cur)) upd[k]=null; });
+  snap=next;
+  if(!Object.keys(upd).length) return;
+  // 바뀐 항목만 보내서 다른 기기의 변경을 덮어쓰지 않음
+  fetch(`${DB_URL}/${DB_PATH}.json`,{method:'PATCH',body:JSON.stringify(upd)})
+    .then(r=>{ if(!r.ok) throw r.status; setNet('on'); })
+    .catch(e=>setNet(e===401||e===403?'deny':'off'));
+}
+function clearAssign(o,src){ Object.keys(o).forEach(k=>delete o[k]); return Object.assign(o,src); }
+/* 서버 데이터를 화면에 반영. 진행 중인 화면이 들고 있는 객체가 끊기지 않도록 제자리에서 갱신 */
+function applyRemote(d){
+  DB.airlines=d.airlines||{}; DB.airports=d.airports||{};
+  const nf=(Array.isArray(d.flights)?d.flights:Object.values(d.flights||{})).filter(Boolean);
+  const byId=Object.fromEntries(DB.flights.map(f=>[f.id,f]));
+  DB.flights=nf.map(f=>byId[f.id]?clearAssign(byId[f.id],f):f);
+  const rb=d.bookings||{};
+  Object.keys(BOOKINGS).forEach(k=>{ if(!rb[k]) delete BOOKINGS[k]; });
+  Object.entries(rb).forEach(([k,v])=>{ BOOKINGS[k]?clearAssign(BOOKINGS[k],v):(BOOKINGS[k]=v); });
+  syncAll(); takeSnap();
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){}
+  if(S.cur==='admin') adTab(adCur);
+  if(S.cur==='mk-flight') mkRenderFlights();
+}
+function setNet(st){
+  const el=$('net'); if(!el) return;
+  el.className='net '+st;
+  el.textContent={local:'이 기기에만 저장',wait:'연결 중',on:'실시간 연결',off:'연결 끊김',deny:'DB 권한 없음'}[st];
+}
+let pullT;
+function pull(){
+  return fetch(`${DB_URL}/${DB_PATH}.json`).then(r=>{ if(!r.ok) throw r.status; return r.json(); })
+    .then(d=>{ setNet('on'); if(d) applyRemote(d); return d; });
+}
+function cloudInit(){
+  if(!DB_URL){ setNet('local'); return; }
+  setNet('wait');
+  pull().then(d=>{
+    if(!d){ snap={}; saveDB(); }            // 비어 있는 DB면 기본 데이터로 시작
+    const es=new EventSource(`${DB_URL}/${DB_PATH}.json`);
+    const onChange=()=>{ clearTimeout(pullT); pullT=setTimeout(()=>pull().catch(()=>setNet('off')),250); };
+    es.addEventListener('put',onChange); es.addEventListener('patch',onChange);
+    es.addEventListener('cancel',()=>setNet('deny'));
+    es.onopen=()=>setNet('on'); es.onerror=()=>setNet('off');
+  }).catch(e=>setNet(e===401||e===403?'deny':'off'));
+}
+const flightOf = b => DB.flights.find(f=>f.id===(b.flightId||b));
+const flightCode = f => `${f.al} ${f.no}`;
+function flightFields(f){
+  const a=AIRCRAFT[f.ac]||AIRCRAFT.L;
+  return {flightId:f.id, flight:flightCode(f), airline:DB.airlines[f.al]||f.al, from:f.from, fromC:DB.airports[f.from]||f.from, to:f.to, toC:DB.airports[f.to]||f.to,
+    date:f.date.replace(/-/g,'.'), dep:f.dep, arr:f.arr, gate:f.gate, board:f.board, bags:+f.bags, limit:+f.limit, ac:f.ac, rows:a.rows, cols:a.cols, exit:a.exit};
+}
+/* 항공편·항공사·공항이 바뀌면 그 항공편의 모든 예약에 반영 */
+function syncAll(){ Object.values(BOOKINGS).forEach(b=>{ const f=flightOf(b); if(f) Object.assign(b, flightFields(f)); }); }
+syncAll();
+function esc(t){ return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ========== STATE ========== */
+let S = {};
+function reset(){ S = {flow:null, code:'', bk:null, code_key:null, seat:null, bags:1, agreed:false, bagIdx:0, weights:[], hist:[]}; }
+reset();
+
+const FLOWS = {
+  checkin:['identify','confirm','seat','printbp'],
+  bag:['identify','bagcount','danger','weigh','bagdone'],
+  make:['mk-flight','mk-pax','mk-done']
+};
+
+/* ========== NAV ========== */
+const $ = id => document.getElementById(id);
+function show(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $('s-'+name).classList.add('active');
+  S.cur = name;
+  const st = $('steps');
+  if(S.flow){
+    const list = FLOWS[S.flow], i = list.indexOf(name);
+    st.classList.toggle('hidden', i<0);
+    st.innerHTML = list.map((_,k)=>`<div class="${k<=i?'on':''}"></div>`).join('');
+  } else st.classList.add('hidden');
+  if(ENTER[name]) ENTER[name]();
+}
+function go(name){ S.hist.push(S.cur); show(name); }
+function back(){ const p = S.hist.pop(); p ? show(p) : goHome(); }
+function goHome(){ clearTimers(); reset(); show('home'); }
+function startFlow(f){ reset(); S.flow=f; S.hist=['home']; show(f==='make'?'mk-flight':'identify'); }
+
+/* ========== CLOCK ========== */
+function tick(){
+  const d = new Date();
+  $('time').textContent = d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+  $('date').textContent = d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
+}
+tick(); setInterval(tick, 10000);
+
+/* ========== IDENTIFY ========== */
+const KB_ROWS = ['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+function buildKB(){
+  $('kb').innerHTML = KB_ROWS.map((r,i)=>`<div class="r">${[...r].map(c=>`<button onclick="key('${c}')">${c}</button>`).join('')}${i===3?'<button class="wide" onclick="key(\'DEL\')">⌫ 지우기</button>':''}</div>`).join('');
+}
+function renderCode(){
+  $('codebox').innerHTML = Array.from({length:6},(_,i)=>`<div class="ch ${i===S.code.length?'cur':''}">${S.code[i]||''}</div>`).join('');
+  $('code-ok').disabled = S.code.length!==6;
+}
+function key(c){
+  $('code-err').textContent='';
+  if(c==='DEL') S.code = S.code.slice(0,-1);
+  else if(S.code.length<6) S.code += c;
+  renderCode();
+}
+function lookup(code){
+  code = code || S.code;
+  const bk = BOOKINGS[code];
+  if(!bk){ $('code-err').textContent='예약을 찾을 수 없습니다. 번호를 다시 확인해 주세요.'; shake($('codebox')); return; }
+  S.bk = bk; S.code_key = code;
+  if(S.flow==='checkin'){
+    if(bk.checked){ S.seat = bk.seat; return modal(`<h2>이미 체크인된 예약입니다</h2><p>${bk.name}님, 좌석 <b>${bk.seat}</b>로 체크인되어 있습니다.<br>탑승권을 재출력할까요?</p><div class="row"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn primary" onclick="closeModal();S.hist.push(S.cur);show('printbp')">재출력</button></div>`); }
+    S.seat = bk.presetSeat || null;
+    go('confirm');
+  } else {
+    if(!bk.checked){
+      return modal(`<h2>탑승권 발급이 필요합니다</h2><p>${bk.name}님은 아직 체크인 전입니다.<br>탑승권을 먼저 발급한 뒤 수하물을 위탁해 주세요.</p><div class="row"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn primary" onclick="closeModal();switchToCheckin()">탑승권 발급하기</button></div>`);
+    }
+    if(bk.bagsDone){
+      return modal(`<h2>이미 위탁이 완료되었습니다</h2><p>추가 수하물은 항공사 카운터에 문의해 주세요.</p><div class="row"><button class="btn primary" onclick="closeModal();goHome()">확인</button></div>`);
+    }
+    go('bagcount');
+  }
+}
+function switchToCheckin(){ const bk=S.bk, k=S.code_key; reset(); S.flow='checkin'; S.bk=bk; S.code_key=k; S.hist=['home','identify']; show('confirm'); }
+function shake(el){ el.animate([{transform:'translateX(0)'},{transform:'translateX(-12px)'},{transform:'translateX(12px)'},{transform:'translateX(0)'}],{duration:300}); }
+
+function doScan(){
+  const isBag = S.flow==='bag';
+  $('scan-doc').textContent = isBag ? '🎫' : '🛂';
+  $('scan-p').textContent = isBag ? '탑승권 바코드를 읽고 있습니다' : '여권을 읽고 있습니다';
+  $('scan').classList.add('on');
+  later(()=>{
+    $('scan').classList.remove('on');
+    // bag flow: scan the most recently checked-in booking, else passport demo
+    let code = PASSPORT_DEMO;
+    if(isBag){ const c = Object.keys(BOOKINGS).find(k=>BOOKINGS[k].checked && !BOOKINGS[k].bagsDone); code = c || PASSPORT_DEMO; }
+    S.code = code; renderCode(); lookup(code);
+  }, 2200);
+}
+
+/* ========== CONFIRM ========== */
+function fillConfirm(){
+  const b=S.bk;
+  $('c-flight').textContent = `${b.airline} · ${b.flight}`;
+  $('c-from').textContent=b.from; $('c-fromc').textContent=b.fromC;
+  $('c-to').textContent=b.to; $('c-toc').textContent=b.toC;
+  $('c-date').textContent=b.date; $('c-time').textContent=`${b.dep} → ${b.arr}`;
+  $('c-gate').textContent=b.gate; $('c-board').textContent=b.board;
+  $('c-cls').textContent=b.cls; $('c-allow').textContent=`${b.bags}개 · 개당 ${b.limit}kg`;
+  $('c-name').textContent=b.name+' 님'; $('c-ename').textContent=b.ename;
+}
+
+/* ========== SEAT ========== */
+function seeded(n){ let x=Math.sin(n*9301+49297)*233280; return x-Math.floor(x); }
+function buildSeats(){
+  const b=S.bk, groups=b.cols.split(' ');
+  let h = `<div class="colhead"><span class="sp"></span>${groups.map(g=>[...g].map(c=>`<span>${c}</span>`).join('')).join('<span class="sp"></span>')}<span class="sp"></span></div>`;
+  // 열리는 좌석 수 = 판매 가능 잔여석 + 아직 좌석 없는 이 항공편 예약 수. 다른 승객이 앉은 좌석은 막음.
+  const f=flightOf(b), all=[];
+  for(let r=b.rows[0]; r<=b.rows[1]; r++) groups.join('').split('').forEach(c=>all.push(r+c));
+  const mates=Object.entries(BOOKINGS).filter(([k,x])=>x.flightId===b.flightId && k!==S.code_key);
+  const takenByOthers=new Set(mates.map(([,x])=>x.seat||x.presetSeat).filter(Boolean));
+  const openCount=(f?+f.remaining:40) + mates.filter(([,x])=>!x.seat).length + 1;
+  const order=all.map((id,i)=>[id,seeded(i*7+(b.flightId||'').length*13+3)]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+  const open=new Set(order.filter(id=>!takenByOthers.has(id)).slice(0,openCount));
+  if(b.presetSeat) open.add(b.presetSeat); if(S.seat) open.add(S.seat);
+  for(let r=b.rows[0]; r<=b.rows[1]; r++){
+    if(b.exit.includes(r)) h += `<div class="exitrow">◀ EXIT 비상구 ▶</div>`;
+    h += `<div class="seatrow"><div class="num">${r}</div>`;
+    h += groups.map(g=>[...g].map(c=>{
+      const id=r+c, taken = !open.has(id);
+      const cls = taken?'taken':(b.exit.includes(r)?'exit':'');
+      return `<button class="seat ${cls} ${S.seat===id?'sel':''}" data-id="${id}" ${taken?'disabled':''} onclick="pickSeat('${id}',${b.exit.includes(r)})">${id}</button>`;
+    }).join('')).join('<div class="aisle"></div>');
+    h += `<div class="num">${r}</div></div>`;
+  }
+  $('plane').innerHTML = h;
+  $('seat-ok').disabled = !S.seat;
+}
+function pickSeat(id, isExit){
+  const apply = ()=>{
+    S.seat=id;
+    document.querySelectorAll('.seat.sel').forEach(s=>s.classList.remove('sel'));
+    document.querySelector(`.seat[data-id="${id}"]`).classList.add('sel');
+    const col=id.slice(-1), g=S.bk.cols.split(' ');
+    const pos = g.some(x=>x[0]===col||x.slice(-1)===col) && (g[0][0]===col||g[g.length-1].slice(-1)===col) ? '창가석' :
+                g.some(x=>x[0]===col||x.slice(-1)===col) ? '통로석' : '중간석';
+    $('selinfo').innerHTML = `선택한 좌석 <b>${id}</b> · ${pos}${isExit?' · 비상구':''}`;
+    $('seat-ok').disabled=false;
+  };
+  if(isExit){
+    modal(`<h2>비상구 좌석 안내</h2><p>비상 시 승무원을 도와 탈출을 보조해야 합니다.<br>만 15세 이상이며 도움이 필요하지 않은 분만 앉으실 수 있습니다.</p><div class="row"><button class="btn ghost" onclick="closeModal()">다른 좌석</button><button class="btn primary" id="exit-ok">동의합니다</button></div>`);
+    $('exit-ok').onclick=()=>{closeModal();apply();};
+  } else apply();
+}
+
+/* ========== BOARDING PASS ========== */
+function barcode(n=70){ let s=''; for(let i=0;i<n;i++){ s+=`<i style="width:${1+Math.floor(seeded(i*7+n)*3)}px"></i>`; } return s; }
+function qr(seed){ let s=''; for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+  const f = (x<4&&y<4)||(x>10&&y<4)||(x<4&&y>10);
+  const on = f ? !(x%4===1&&y%4===1&& !(x===1&&y===1)) && ((x===0||x===3||y===0||y===3||x===11||x===14||y===11||y===14)||((x===1||x===2)&&(y===1||y===2))||((x===12||x===13)&&(y===1||y===2))||((x===1||x===2)&&(y===12||y===13))) : seeded(x*31+y*17+seed)>.5;
+  s+=`<i class="${on?'':'w'}"></i>`;} return s; }
+function bpHTML(b=S.bk, seat=S.seat){
+  const seq = String(100+Math.floor(seeded(b.flight.length*3)*200)).padStart(3,'0');
+  return `<div class="bp"><div class="main">
+    <div class="top"><span>${b.airline}</span><span>BOARDING PASS · 탑승권</span></div>
+    <div style="font-size:16px;font-weight:800;margin-top:10px">${esc(b.ename)}</div>
+    <div class="fromto"><b>${b.from}</b><i>✈</i><b>${b.to}</b></div>
+    <div class="g">
+      <div><span>FLIGHT</span><b>${b.flight}</b></div>
+      <div><span>DATE</span><b>${b.date.slice(5)}</b></div>
+      <div><span>GATE</span><b>${b.gate}</b></div>
+      <div><span>BOARDING</span><b>${b.board}</b></div>
+      <div><span>SEAT</span><b style="color:var(--sky);font-size:22px">${seat}</b></div>
+      <div><span>SEQ</span><b>${seq}</b></div>
+    </div>
+    <div class="barcode">${barcode()}</div>
+  </div><div class="stub">
+    <span>FLIGHT</span><b>${b.flight}</b>
+    <span>SEAT</span><b>${seat}</b>
+    <span>GATE</span><b>${b.gate}</b>
+    <div class="qr">${qr(b.flight.length)}</div>
+  </div></div>`;
+}
+function printBP(){
+  S.bk.checked=true; S.bk.seat=S.seat; saveDB();
+  go('printbp');
+}
+function enterPrintBP(){
+  $('bp-foot').style.visibility='hidden';
+  $('pbp-title').textContent='탑승권을 출력하고 있습니다';
+  $('bp-msg').innerHTML='<span class="dots">출력 중</span>';
+  const w=$('bpwrap'); w.classList.remove('out'); w.innerHTML=bpHTML();
+  w.style.setProperty('--h', w.scrollHeight+'px');
+  later(()=>w.classList.add('out'),400);
+  later(()=>{
+    $('pbp-title').textContent='탑승권이 출력되었습니다';
+    $('bp-msg').innerHTML=`✅ 탑승 시작 <b>${S.bk.board}</b> · <b>${S.bk.gate}번</b> 탑승구`;
+    $('bp-foot').style.visibility='visible';
+  },3200);
+}
+function toBagFromCheckin(){ const bk=S.bk,k=S.code_key; reset(); S.flow='bag'; S.bk=bk; S.code_key=k; S.hist=['home','identify']; show('bagcount'); }
+
+/* ========== BAG COUNT ========== */
+const MAX_BAGS = 4;
+function setBags(d){ S.bags=Math.min(MAX_BAGS,Math.max(1,S.bags+d)); renderBags(); }
+function renderBags(){
+  const b=S.bk;
+  $('bc-lead').textContent = `${b.name}님 · ${b.flight} ${b.from}→${b.to} · 좌석 ${b.seat}`;
+  $('bc-n').textContent=S.bags;
+  $('bc-minus').disabled=S.bags<=1; $('bc-plus').disabled=S.bags>=MAX_BAGS;
+  $('bc-allow').innerHTML=`무료 수하물 허용량: <b>${b.bags}개</b> (개당 최대 <b>${b.limit}kg</b>)`;
+  const ex=S.bags-b.bags;
+  $('bc-extra').classList.toggle('on',ex>0);
+  $('bc-extra').innerHTML = ex>0 ? `⚠️ 허용량보다 <b>${ex}개</b> 많습니다. 초과 수하물은 키오스크에서 처리할 수 없으니, 무료 ${b.bags}개만 위탁하신 뒤 <b>항공사 카운터</b>에서 추가 위탁해 주세요.` : '';
+}
+
+/* ========== DANGER ========== */
+function toggleAgree(){ S.agreed=!S.agreed; $('agree').classList.toggle('on',S.agreed); $('dg-ok').disabled=!S.agreed; }
+
+/* ========== WEIGH ========== */
+function startWeigh(){ S.bagIdx=0; S.weights=[]; S.bagsToDrop=Math.min(S.bags,S.bk.bags); go('weigh'); }
+function enterWeigh(){
+  const n=S.bagsToDrop;
+  $('w-title').innerHTML = `${S.bagIdx+1}번째 수하물을<br>벨트 위에 올려주세요`;
+  $('bagdots').innerHTML = Array.from({length:n},(_,i)=>`<i class="${i<S.bagIdx?'done':i===S.bagIdx?'now':''}"></i>`).join('');
+  $('suitcase').className='suitcase'; $('belt').classList.remove('move');
+  $('wnum').innerHTML='0.0<small>kg</small>'; $('wfill').style.width='0'; $('wfill').style.background='var(--ok)';
+  $('wbar').style.setProperty('--lim', (S.bk.limit/32*100)+'%');
+  $('wmsg').textContent=''; $('wmsg').style.color='';
+  const tw=$('tagwrap'); tw.classList.remove('out'); tw.innerHTML='';
+  $('w-foot').innerHTML=`<button class="btn ghost" onclick="cancelBag()">취소</button><button class="btn primary" onclick="placeBag()">가방 올렸어요 (데모)</button>`;
+}
+function placeBag(retry){
+  $('w-foot').innerHTML='';
+  $('suitcase').classList.add('on');
+  $('wmsg').innerHTML='<span class="dots">무게를 측정하고 있습니다</span>';
+  // demo: 2nd attempt after repack is always within limit; first bag of K7X2QP is overweight to show the flow
+  const over = !retry && S.bagIdx===0 && S.code_key==='K7X2QP';
+  const target = over ? 26.4 : +(14 + seeded(S.bagIdx*13+(retry?5:1))*8).toFixed(1);
+  let cur=0;
+  later(()=>{
+    const iv = setInterval(()=>{
+      cur = Math.min(target, cur + target/28 + Math.random()*.3);
+      $('wnum').innerHTML = cur.toFixed(1)+'<small>kg</small>';
+      $('wfill').style.width = Math.min(100,cur/32*100)+'%';
+      if(cur>S.bk.limit) $('wfill').style.background='var(--err)';
+      if(cur>=target){ clearInterval(iv); $('wnum').innerHTML=target.toFixed(1)+'<small>kg</small>'; weighed(target); }
+    },45);
+    TIMERS.push(iv);
+  },800);
+}
+function weighed(w){
+  const lim=S.bk.limit;
+  if(w>lim){
+    $('wmsg').style.color='var(--err)';
+    $('wmsg').innerHTML=`⚠️ 허용 무게(${lim}kg)를 <b>${(w-lim).toFixed(1)}kg</b> 초과했습니다`;
+    $('w-foot').innerHTML=`<button class="btn ghost" onclick="cancelBag()">카운터 이용</button><button class="btn warn" onclick="repack()">짐 정리 후 다시 측정</button>`;
+    return;
+  }
+  $('wmsg').style.color='var(--ok)'; $('wmsg').textContent='✓ 정상 무게입니다. 수하물 태그를 출력합니다';
+  S.weights.push(w);
+  const b=S.bk, tagNo = '0'+(b.flight.startsWith('KE')?'180':'988')+String(482910+S.bagIdx*7+b.flight.length).padStart(6,'0');
+  const tw=$('tagwrap');
+  tw.innerHTML=`<div class="bagtag"><div class="dest"><b>${b.to}</b><span>${b.toC}<br><b style="color:var(--text)">${b.flight}</b> · ${b.date.slice(5)}</span></div>
+    <div class="barcode" style="height:54px">${barcode(90+S.bagIdx)}</div>
+    <div class="info"><span>TAG <b>${tagNo}</b></span><span><b>${w.toFixed(1)}kg</b> · ${S.bagIdx+1}/${S.bagsToDrop}</span><span>${b.ename.split(' /')[0]}</span></div></div>`;
+  tw.style.setProperty('--h', tw.scrollHeight+'px');
+  later(()=>tw.classList.add('out'),300);
+  later(()=>{
+    $('w-title').innerHTML='태그를 가방 손잡이에<br>부착해 주세요';
+    $('w-foot').innerHTML=`<button class="btn primary" onclick="sendBag()">부착 완료 · 수하물 보내기</button>`;
+  },2600);
+}
+function repack(){
+  $('suitcase').classList.remove('on');
+  $('wnum').innerHTML='0.0<small>kg</small>'; $('wfill').style.width='0'; $('wfill').style.background='var(--ok)';
+  $('wmsg').style.color=''; $('wmsg').textContent='가방을 내려 짐을 정리한 뒤 다시 올려주세요';
+  $('w-foot').innerHTML=`<button class="btn ghost" onclick="cancelBag()">취소</button><button class="btn primary" onclick="placeBag(true)">다시 올렸어요 (데모)</button>`;
+}
+function sendBag(){
+  $('w-foot').innerHTML='';
+  $('belt').classList.add('move'); $('suitcase').classList.add('gone');
+  $('wmsg').style.color=''; $('wmsg').textContent='수하물이 이동 중입니다';
+  later(()=>{
+    S.bagIdx++;
+    if(S.bagIdx<S.bagsToDrop) enterWeigh();
+    else { S.bk.bagsDone=true; saveDB(); S.hist.push(S.cur); show('bagdone'); }
+  },1700);
+}
+function cancelBag(){
+  modal(`<h2>수하물 위탁을 중단할까요?</h2><p>${S.weights.length?`이미 위탁된 ${S.weights.length}개는 정상 처리됩니다.<br>`:''}나머지 수하물은 항공사 카운터를 이용해 주세요.</p><div class="row"><button class="btn ghost" onclick="closeModal()">계속하기</button><button class="btn primary" onclick="closeModal();goHome()">중단</button></div>`);
+}
+
+/* ========== BAG DONE ========== */
+function enterBagDone(){
+  const b=S.bk, tot=S.weights.reduce((a,c)=>a+c,0);
+  $('bd-lead').innerHTML=`${b.name}님의 수하물 <b>${S.weights.length}개</b> (총 ${tot.toFixed(1)}kg)가<br><b>${b.to} ${b.toC}</b>(으)로 위탁되었습니다.`;
+  $('bd-gate').innerHTML=`<b>${b.board}</b>까지 <b>${b.gate}번 탑승구</b>로 이동해 주세요.`;
+  let t=30; $('autohome').textContent=`${t}초 후 처음 화면으로 돌아갑니다`;
+  const iv=setInterval(()=>{ t--; $('autohome').textContent=`${t}초 후 처음 화면으로 돌아갑니다`; if(t<=0){clearInterval(iv);goHome();} },1000);
+  TIMERS.push(iv);
+}
+
+/* ========== MODAL / TIMERS / IDLE ========== */
+function modal(html, wide){ $('modalbox').className='box'+(wide?' wide':''); $('modalbox').innerHTML=html; $('modal').classList.add('on'); }
+function closeModal(){ $('modal').classList.remove('on'); }
+let TIMERS=[];
+function later(fn,ms){ const t=setTimeout(fn,ms); TIMERS.push(t); return t; }
+function clearTimers(){ TIMERS.forEach(t=>{clearTimeout(t);clearInterval(t);}); TIMERS=[]; closeModal(); $('scan').classList.remove('on'); }
+
+let idleT, idleCD;
+function resetIdle(){
+  clearTimeout(idleT);
+  if(S.cur==='home' || S.cur==='bagdone' || S.cur==='admin') return;
+  idleT=setTimeout(()=>{
+    let n=10;
+    modal(`<h2>계속 이용하시겠습니까?</h2><p>입력이 없어 곧 처음 화면으로 돌아갑니다</p><div class="cd" id="cd">${n}</div><div class="row"><button class="btn ghost" onclick="clearInterval(idleCD);goHome()">처음으로</button><button class="btn primary" onclick="clearInterval(idleCD);closeModal();resetIdle()">계속하기</button></div>`);
+    idleCD=setInterval(()=>{ n--; const e=$('cd'); if(e) e.textContent=n; if(n<=0){clearInterval(idleCD);goHome();} },1000);
+  },60000);
+}
+['pointerdown','keydown'].forEach(e=>document.addEventListener(e,resetIdle));
+
+/* physical keyboard support for code entry */
+document.addEventListener('keydown',e=>{
+  if(S.cur!=='identify') return;
+  if(e.key==='Backspace') key('DEL');
+  else if(e.key==='Enter' && S.code.length===6) lookup();
+  else if(/^[a-z0-9]$/i.test(e.key)) key(e.key.toUpperCase());
+});
+
+/* ========== SCREEN ENTER HOOKS ========== */
+const ENTER = {
+  identify(){
+    S.code=''; renderCode(); $('code-err').textContent='';
+    const bag=S.flow==='bag';
+    $('id-title').textContent = bag?'탑승권을 스캔해 주세요':'예약을 조회합니다';
+    $('id-lead').textContent = bag?'탑승권 바코드를 스캐너에 대거나 예약번호를 입력해 주세요':'여권을 스캔하거나 예약번호 6자리를 입력해 주세요';
+    $('scan-ic').textContent = bag?'🎫':'🛂'; $('scan-lbl').textContent = bag?'탑승권 스캔':'여권 스캔';
+  },
+  confirm: fillConfirm,
+  seat(){ $('selinfo').textContent = S.seat?'':'좌석을 눌러 선택하세요'; buildSeats(); if(S.seat){ const el=document.querySelector('.seat.sel'); el&&el.scrollIntoView({block:'center'}); } },
+  printbp: enterPrintBP,
+  bagcount(){ S.bags=Math.min(S.bags,S.bk.bags)||1; renderBags(); },
+  danger(){ S.agreed=false; $('agree').classList.remove('on'); $('dg-ok').disabled=true; },
+  weigh: enterWeigh,
+  bagdone: enterBagDone,
+  'mk-flight': mkRenderFlights,
+  'mk-pax': mkEnterPax,
+  admin(){ adTab(adCur); },
+};
+
+/* ========== 탑승권 만들기 (승객용) ========== */
+function fmtDate(iso){ const [,m,d]=iso.split('-'); return `${+m}월 ${+d}일`; }
+function seatChip(n){ return n<=0?'<span class="seatchip out">매진</span>':`<span class="seatchip ${n<=5?'low':''}">잔여 ${n}석</span>`; }
+function mkRenderFlights(){
+  const list=[...DB.flights].sort((a,b)=>(a.date+a.dep).localeCompare(b.date+b.dep));
+  $('mk-list').innerHTML = list.length ? list.map(f=>`
+    <button class="flc" ${f.remaining<=0?'disabled':''} onclick="mkPick('${f.id}')">
+      <div class="t"><span>${esc(DB.airlines[f.al]||f.al)} · ${esc(flightCode(f))}</span>${seatChip(+f.remaining)}</div>
+      <div class="route">
+        <div class="ap"><b>${esc(f.from)}</b><span>${esc(DB.airports[f.from]||'')}</span></div>
+        <div class="mid"><i>✈</i></div>
+        <div class="ap r"><b>${esc(f.to)}</b><span>${esc(DB.airports[f.to]||'')}</span></div>
+      </div>
+      <div class="b">${fmtDate(f.date)} · 출발 <b>${f.dep}</b> → 도착 <b>${f.arr}</b></div>
+    </button>`).join('') : '<div class="ad-empty">예약 가능한 항공편이 없습니다</div>';
+}
+function mkPick(id){ S.mkFlight=id; go('mk-pax'); }
+function mkEnterPax(){
+  const f=flightOf(S.mkFlight);
+  $('mk-mini').innerHTML=`<div>✈️</div><div><b>${esc(f.from)} → ${esc(f.to)}</b><br>${esc(flightCode(f))} · ${fmtDate(f.date)} ${f.dep}</div>`;
+  ['name','sur','given'].forEach(k=>{ $('mk-'+k).value=''; $('mk-'+k).classList.remove('bad'); });
+  $('mk-err').textContent='';
+  setSeg('MR');
+}
+function setSeg(v){ document.querySelectorAll('#mk-title button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); }
+document.querySelectorAll('#mk-title button').forEach(b=>b.onclick=()=>setSeg(b.dataset.v));
+['mk-sur','mk-given'].forEach(id=>$(id).addEventListener('input',e=>{ const el=e.target; el.value=el.value.toUpperCase().replace(/[^A-Z ]/g,''); el.classList.remove('bad'); }));
+$('mk-name').addEventListener('input',e=>e.target.classList.remove('bad'));
+
+function genCode(){
+  const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c;
+  do{ c=Array.from({length:6},()=>CH[Math.floor(Math.random()*CH.length)]).join(''); }while(BOOKINGS[c]);
+  return c;
+}
+function mkSubmit(){
+  const name=$('mk-name').value.trim(), sur=$('mk-sur').value.trim(), given=$('mk-given').value.trim();
+  const miss=[['name',name],['sur',sur],['given',given]].filter(x=>!x[1]);
+  miss.forEach(([k])=>$('mk-'+k).classList.add('bad'));
+  if(miss.length){ $('mk-err').textContent='모든 항목을 입력해 주세요'; return; }
+  const f=flightOf(S.mkFlight);
+  if(!f || f.remaining<=0){ $('mk-err').textContent='죄송합니다. 방금 좌석이 모두 판매되었습니다.'; return; }
+  const title=document.querySelector('#mk-title button.on').dataset.v;
+  const code=genCode();
+  BOOKINGS[code]={flightId:f.id,name,ename:`${sur} / ${given} ${title}`,cls:CLASSES[0],presetSeat:null,checked:false,seat:null,created:Date.now(),...flightFields(f)};
+  f.remaining--; saveDB();
+  S.mkCode=code;
+  S.hist.push(S.cur); show('mk-done');
+  $('mk-code').textContent=code;
+  $('mk-sum').innerHTML=`<b>${esc(name)}</b>님 · ${esc(flightCode(f))}<br><b>${esc(f.from)} ${esc(DB.airports[f.from]||'')}</b> → <b>${esc(f.to)} ${esc(DB.airports[f.to]||'')}</b><br>${fmtDate(f.date)} ${f.dep} 출발`;
+}
+function mkToCheckin(){
+  const code=S.mkCode; reset(); S.flow='checkin'; S.hist=['home'];
+  show('identify'); S.code=code; renderCode(); lookup(code);
+}
+
+/* ========== 직원 관리 (시계 5번 탭 → PIN) ========== */
+const STAFF_PIN = '0000';
+let pin='', taps=0, lastTap=0, adCur='bookings';
+function clockTap(){
+  const now=Date.now();
+  taps = (now-lastTap < 1200) ? taps+1 : 1; lastTap=now;
+  if(taps>=5){ taps=0; if(S.cur!=='admin') openStaff(); }
+}
+function openStaff(){
+  pin='';
+  modal(`<h2>직원 인증</h2><p>직원 PIN 4자리를 입력해 주세요</p>
+    <div class="pindots" id="pindots">${'<i></i>'.repeat(4)}</div>
+    <div class="pinpad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="pinKey('${n}')">${n}</button>`).join('')}
+      <button onclick="closeModal()" style="font-size:18px">취소</button><button onclick="pinKey('0')">0</button><button onclick="pinKey('DEL')" style="font-size:24px">⌫</button></div>
+    <p style="font-size:14px;margin-top:14px">데모 PIN: <b>0000</b></p>`);
+}
+function pinKey(k){
+  pin = k==='DEL' ? pin.slice(0,-1) : (pin+k).slice(0,4);
+  document.querySelectorAll('#pindots i').forEach((d,i)=>d.classList.toggle('on',i<pin.length));
+  if(pin.length===4){
+    if(pin===STAFF_PIN){ closeModal(); clearTimers(); reset(); adCur='bookings'; show('admin'); }
+    else { shake($('pindots')); pin=''; setTimeout(()=>document.querySelectorAll('#pindots i').forEach(d=>d.classList.remove('on')),300); }
+  }
+}
+document.querySelectorAll('#ad-tabs button').forEach(b=>b.onclick=()=>adTab(b.dataset.t));
+function adTab(t){
+  adCur=t;
+  document.querySelectorAll('#ad-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  ({bookings:adBookings, flights:adFlights, airlines:adAirlines, airports:adAirports})[t]();
+}
+const opt = (obj, sel) => Object.entries(obj).map(([v,l])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('');
+function warn(msg){ modal(`<h2>확인해 주세요</h2><p>${msg}</p><div class="row"><button class="btn primary" onclick="closeModal()">확인</button></div>`); }
+function confirmBox(title,msg,okLabel,fn){
+  modal(`<h2>${title}</h2><p>${msg}</p><div class="row"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn warn" id="cf-ok">${okLabel}</button></div>`);
+  $('cf-ok').onclick=()=>{ closeModal(); fn(); };
+}
+const M = id => $('m-'+id);
+
+/* --- 예약 · 탑승권 --- */
+function bkStatus(b){
+  if(b.bagsDone) return '<span class="tag ok">수하물 완료</span>';
+  if(b.checked) return `<span class="tag ok">체크인 ${esc(b.seat)}</span>`;
+  return '<span class="tag wait">체크인 전</span>';
+}
+function adBookings(){
+  const list=Object.entries(BOOKINGS).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+  $('ad-body').innerHTML = `<div class="ad-tools"><button onclick="bkEdit()">+ 예약 추가</button><button class="sub" onclick="bkResetAll()">↺ 체크인 기록 초기화</button></div>` +
+    (list.length ? list.map(([c,b])=>`
+    <div class="ad-item">
+      <div class="code">${c}</div>
+      <div class="meta"><b>${esc(b.name)}</b> · ${esc(b.flight)}<br>${esc(b.from)}→${esc(b.to)} · ${esc(b.date.slice(5))} ${esc(b.dep)} · ${bkStatus(b)}</div>
+      <div class="acts"><button class="pv" onclick="bkPreview('${c}')">미리보기</button><button onclick="bkEdit('${c}')">편집</button><button class="del" onclick="bkDel('${c}')">삭제</button></div>
+    </div>`).join('') : '<div class="ad-empty">예약이 없습니다</div>');
+}
+function fitBP(wrap){
+  const bp=wrap.querySelector('.bp'), box=wrap.clientWidth-32, w=Math.max(600,box);
+  bp.style.width=w+'px'; const s=Math.min(1,box/w); bp.style.transform=`scale(${s})`;
+  wrap.style.height=(bp.offsetHeight*s+32)+'px';
+}
+function bkPreview(c){
+  const b=BOOKINGS[c];
+  modal(`<h2>탑승권 미리보기</h2><p style="font-size:16px">예약번호 <b>${c}</b> · ${esc(b.name)} · ${bkStatus(b)}</p>
+    <div class="pvwrap" id="pvwrap">${bpHTML(b, b.seat||b.presetSeat||'미정')}</div>
+    <div class="row"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn primary" onclick="bkEdit('${c}')">편집</button></div>`, true);
+  fitBP($('pvwrap'));
+}
+function bkEdit(c){
+  const b=c?BOOKINGS[c]:null;
+  if(!DB.flights.length) return warn('먼저 항공편을 등록해 주세요.');
+  let sur='',given='',title='MR';
+  if(b){ const [s1,rest='']=b.ename.split(' / '); const parts=rest.split(' '); title=parts.pop()||'MR'; sur=s1; given=parts.join(' '); }
+  const fl=Object.fromEntries(DB.flights.map(f=>[f.id,`${flightCode(f)}  ${f.from}→${f.to}  ${f.date.slice(5)} ${f.dep}  (잔여 ${f.remaining})`]));
+  modal(`<h2>${b?'예약 편집 · '+c:'예약 추가'}</h2>
+    <div class="form" style="margin-top:16px">
+      <label class="full">항공편<select id="m-flight">${opt(fl,b?b.flightId:DB.flights[0].id)}</select></label>
+      <label class="full">한글 이름 <em>*</em><input id="m-name" value="${esc(b?b.name:'')}"></label>
+      <label>영문 성 <em>*</em><input id="m-sur" value="${esc(sur)}"></label>
+      <label>영문 이름 <em>*</em><input id="m-given" value="${esc(given)}"></label>
+      <label>호칭<select id="m-title">${opt({MR:'MR',MS:'MS',MSTR:'MSTR',MISS:'MISS'},title)}</select></label>
+      <label>좌석 등급<select id="m-cls">${opt(Object.fromEntries(CLASSES.map(x=>[x,x])),b?b.cls:CLASSES[0])}</select></label>
+      <label class="full">좌석 지정 (선택 · 비우면 승객이 선택)<input id="m-seat" value="${esc(b?(b.seat||b.presetSeat||''):'')}" placeholder="예: 32A"></label>
+    </div>
+    <div class="row"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn primary" onclick="bkSave(${c?`'${c}'`:'null'})">저장</button></div>`, true);
+  ['sur','given','seat'].forEach(k=>M(k).addEventListener('input',e=>e.target.value=e.target.value.toUpperCase()));
+}
+function seatValid(seat, acKey){
+  const a=AIRCRAFT[acKey]||AIRCRAFT.L, m=/^(\d{1,2})([A-Z])$/.exec(seat||'');
+  return !!m && +m[1]>=a.rows[0] && +m[1]<=a.rows[1] && a.cols.replace(/ /g,'').includes(m[2]);
+}
+function bkSave(c){
+  const name=M('name').value.trim(), sur=M('sur').value.trim(), given=M('given').value.trim(), seat=M('seat').value.trim();
+  if(!name||!sur||!given) return M(!name?'name':!sur?'sur':'given').classList.add('bad');
+  const f=flightOf(M('flight').value), old=c?BOOKINGS[c]:null;
+  if(seat && !seatValid(seat,f.ac)){ M('seat').classList.add('bad'); return; }
+  if(seat && Object.entries(BOOKINGS).some(([k,x])=>k!==c && x.flightId===f.id && (x.seat===seat||x.presetSeat===seat))){ M('seat').classList.add('bad'); return; }
+  const moving = !old || old.flightId!==f.id;
+  if(moving && f.remaining<=0){ closeModal(); return warn(`${flightCode(f)} 편은 잔여석이 없습니다.<br>항공편 탭에서 잔여석을 늘려주세요.`); }
+  if(moving){ f.remaining--; if(old){ const of=flightOf(old); if(of) of.remaining++; } }
+  const code=c||genCode();
+  const rec={...(old||{checked:false,seat:null,created:Date.now()}), flightId:f.id, name, ename:`${sur} / ${given} ${M('title').value}`, cls:M('cls').value};
+  if(rec.checked){ rec.seat=seat||rec.seat; rec.presetSeat=null; } else rec.presetSeat=seat||null;
+  if(moving && old){ rec.checked=false; rec.seat=null; rec.bagsDone=false; rec.presetSeat=seat||null; }
+  BOOKINGS[code]=Object.assign(rec, flightFields(f));
+  saveDB(); closeModal(); adBookings();
+  if(!c) modal(`<h2>예약이 추가되었습니다</h2><p>${esc(name)}님 · ${esc(flightCode(f))}</p><div class="cd" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:10px">${code}</div><div class="row"><button class="btn primary" onclick="closeModal()">확인</button></div>`);
+}
+function bkDel(c){
+  confirmBox('예약을 삭제할까요?',`예약번호 <b>${c}</b> (${esc(BOOKINGS[c].name)})<br>잔여석이 1석 다시 늘어납니다.`,'삭제',()=>{
+    const f=flightOf(BOOKINGS[c]); if(f) f.remaining++;
+    delete BOOKINGS[c]; saveDB(); adBookings();
+  });
+}
+function bkResetAll(){
+  confirmBox('체크인 기록을 초기화할까요?','모든 예약이 "체크인 전" 상태로 돌아갑니다.<br>(예약 자체는 지워지지 않습니다)','초기화',()=>{
+    Object.values(BOOKINGS).forEach(b=>{ b.checked=false; b.seat=null; b.bagsDone=false; }); saveDB(); adBookings();
+  });
+}
+
+/* --- 항공편 · 좌석 --- */
+function adFlights(){
+  const list=[...DB.flights].sort((a,b)=>(a.date+a.dep).localeCompare(b.date+b.dep));
+  $('ad-body').innerHTML = `<div class="ad-tools"><button onclick="flEdit()">+ 항공편 추가</button></div>` +
+    (list.length ? list.map(f=>{
+      const n=Object.values(BOOKINGS).filter(b=>b.flightId===f.id).length;
+      return `<div class="ad-item">
+        <div class="meta"><b>${esc(flightCode(f))}</b> · ${esc(DB.airlines[f.al]||f.al)}<br>${esc(f.from)}→${esc(f.to)} · ${f.date.slice(5)} ${f.dep} · 게이트 ${esc(f.gate)} · 예약 ${n}건</div>
+        <div class="stepper"><button onclick="flSeat('${f.id}',-1)">−</button><b>${f.remaining}석<small>잔여</small></b><button onclick="flSeat('${f.id}',1)">+</button></div>
+        <div class="acts"><button onclick="flEdit('${f.id}')">편집</button><button class="del" onclick="flDel('${f.id}')">삭제</button></div>
+      </div>`; }).join('') : '<div class="ad-empty">등록된 항공편이 없습니다</div>');
+}
+function flSeat(id,d){
+  const f=flightOf(id), cap=(AIRCRAFT[f.ac]||AIRCRAFT.L).cap;
+  f.remaining=Math.max(0,Math.min(cap,+f.remaining+d)); saveDB(); adFlights();
+}
+function flEdit(id){
+  const f=id?flightOf(id):{al:Object.keys(DB.airlines)[0],no:'',from:Object.keys(DB.airports)[0],to:Object.keys(DB.airports)[1]||'',date:todayISO(),dep:'21:00',arr:'23:00',board:'20:20',gate:'',ac:'L',bags:1,limit:23,remaining:30};
+  if(!Object.keys(DB.airlines).length) return warn('먼저 항공사를 등록해 주세요.');
+  if(Object.keys(DB.airports).length<2) return warn('공항을 2곳 이상 등록해 주세요.');
+  const ap=Object.fromEntries(Object.entries(DB.airports).map(([k,v])=>[k,`${k} · ${v}`]));
+  modal(`<h2>${id?'항공편 편집':'항공편 추가'}</h2>
+    <div class="form" style="margin-top:16px">
+      <label>항공사<select id="m-al">${opt(Object.fromEntries(Object.entries(DB.airlines).map(([k,v])=>[k,`${k} · ${v}`])),f.al)}</select></label>
+      <label>편명 번호 <em>*</em><input id="m-no" value="${esc(f.no)}" placeholder="017" maxlength="4"></label>
+      <label>출발 공항<select id="m-from">${opt(ap,f.from)}</select></label>
+      <label>도착 공항<select id="m-to">${opt(ap,f.to)}</select></label>
+      <label>출발일<input id="m-date" type="date" value="${f.date}"></label>
+      <label>탑승구 <em>*</em><input id="m-gate" value="${esc(f.gate)}" maxlength="4"></label>
+      <label>출발 시각<input id="m-dep" type="time" value="${f.dep}"></label>
+      <label>도착 시각<input id="m-arr" type="time" value="${f.arr}"></label>
+      <label>탑승 시작<input id="m-board" type="time" value="${f.board}"></label>
+      <label>기종<select id="m-ac">${opt(Object.fromEntries(Object.entries(AIRCRAFT).map(([k,a])=>[k,`${a.name} · ${a.cap}석`])),f.ac)}</select></label>
+      <label>무료 수하물<select id="m-bags">${opt({0:'0개',1:'1개',2:'2개',3:'3개'},String(f.bags))}</select></label>
+      <label>개당 허용 무게<select id="m-limit">${opt({15:'15kg',20:'20kg',23:'23kg',32:'32kg'},String(f.limit))}</select></label>
+      <label class="full">판매 가능 잔여석<input id="m-rem" type="number" min="0" value="${f.remaining}"></label>
+    </div>
+    <div class="row"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn primary" onclick="flSave(${id?`'${id}'`:'null'})">저장</button></div>`, true);
+  M('dep').addEventListener('input',()=>{ const [h,m]=M('dep').value.split(':').map(Number); if(isNaN(h)) return; const x=(h*60+m-40+1440)%1440; M('board').value=String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0'); });
+}
+function flSave(id){
+  const no=M('no').value.trim(), gate=M('gate').value.trim();
+  if(!no) return M('no').classList.add('bad');
+  if(!gate) return M('gate').classList.add('bad');
+  if(M('from').value===M('to').value) return M('to').classList.add('bad');
+  const ac=M('ac').value, cap=AIRCRAFT[ac].cap;
+  const data={al:M('al').value,no,from:M('from').value,to:M('to').value,date:M('date').value||todayISO(),dep:M('dep').value,arr:M('arr').value,board:M('board').value,gate,ac,
+    bags:+M('bags').value,limit:+M('limit').value,remaining:Math.max(0,Math.min(cap,parseInt(M('rem').value)||0))};
+  if(id) Object.assign(flightOf(id),data);
+  else DB.flights.push({id:'F'+Date.now().toString(36),...data});
+  syncAll(); saveDB(); closeModal(); adFlights();
+}
+function flDel(id){
+  const f=flightOf(id), n=Object.values(BOOKINGS).filter(b=>b.flightId===id).length;
+  if(n) return warn(`${esc(flightCode(f))} 편에 예약이 ${n}건 있어 삭제할 수 없습니다.<br>예약을 먼저 삭제하거나 다른 편으로 옮겨주세요.`);
+  confirmBox('항공편을 삭제할까요?',`${esc(flightCode(f))} ${esc(f.from)}→${esc(f.to)}`,'삭제',()=>{ DB.flights=DB.flights.filter(x=>x.id!==id); saveDB(); adFlights(); });
+}
+
+/* --- 항공사 / 공항 (선택지 목록) --- */
+const LISTS = {
+  airlines:{title:'항공사', codeLabel:'항공사 코드 (2자리)', nameLabel:'항공사 이름 (탑승권 표기)', len:2, ph:['KE','KOREAN AIR'], usedBy:k=>DB.flights.filter(f=>f.al===k).length},
+  airports:{title:'공항', codeLabel:'공항 코드 (3자리)', nameLabel:'도시 / 공항 이름', len:3, ph:['ICN','서울/인천'], usedBy:k=>DB.flights.filter(f=>f.from===k||f.to===k).length},
+};
+function adAirlines(){ adList('airlines'); }
+function adAirports(){ adList('airports'); }
+function adList(t){
+  const L=LISTS[t], obj=DB[t];
+  $('ad-body').innerHTML = `<div class="ad-tools"><button onclick="lsEdit('${t}')">+ ${L.title} 추가</button></div>` +
+    (Object.keys(obj).length ? Object.entries(obj).map(([k,v])=>`
+    <div class="ad-item">
+      <div class="code">${esc(k)}</div>
+      <div class="meta"><b>${esc(v)}</b><br>항공편 ${L.usedBy(k)}개에서 사용 중</div>
+      <div class="acts"><button onclick="lsEdit('${t}','${esc(k)}')">편집</button><button class="del" onclick="lsDel('${t}','${esc(k)}')">삭제</button></div>
+    </div>`).join('') : `<div class="ad-empty">등록된 ${L.title}이 없습니다</div>`);
+}
+function lsEdit(t,k){
+  const L=LISTS[t];
+  modal(`<h2>${L.title} ${k?'편집':'추가'}</h2>
+    <div class="form" style="margin-top:16px">
+      <label class="full">${L.codeLabel}<input id="m-code" maxlength="${L.len}" value="${esc(k||'')}" placeholder="${L.ph[0]}" ${k?'readonly style="background:#f3f6fa"':''}></label>
+      <label class="full">${L.nameLabel}<input id="m-lname" value="${esc(k?DB[t][k]:'')}" placeholder="${L.ph[1]}"></label>
+    </div>
+    <div class="row"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn primary" onclick="lsSave('${t}',${k?`'${esc(k)}'`:'null'})">저장</button></div>`, true);
+  M('code').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''));
+}
+function lsSave(t,k){
+  const L=LISTS[t], code=M('code').value.trim(), name=M('lname').value.trim();
+  if(code.length!==L.len) return M('code').classList.add('bad');
+  if(!name) return M('lname').classList.add('bad');
+  if(!k && DB[t][code]) { M('code').classList.add('bad'); return; }
+  DB[t][code]=name; syncAll(); saveDB(); closeModal(); adList(t);
+}
+function lsDel(t,k){
+  const L=LISTS[t], n=L.usedBy(k);
+  if(n) return warn(`${esc(k)}는 항공편 ${n}개에서 사용 중이라 삭제할 수 없습니다.`);
+  confirmBox(`${L.title}을 삭제할까요?`,`${esc(k)} · ${esc(DB[t][k])}`,'삭제',()=>{ delete DB[t][k]; saveDB(); adList(t); });
+}
+
+/* ========== FIT TO SCREEN ========== */
+function fit(){
+  const s=Math.min(innerWidth/760, innerHeight/1320);
+  $('stage').style.transform=`translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize',fit); fit();
+cloudInit();
+buildKB(); renderCode();
+</script>
+</body>
+</html>
