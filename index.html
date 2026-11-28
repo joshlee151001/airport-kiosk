@@ -151,22 +151,65 @@
   @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 
   /* boarding pass */
-  .bp{background:#fff;border-radius:0 0 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.12);display:flex;overflow:hidden}
-  .bp .main{flex:1;padding:22px 24px;border-right:2px dashed #cfd8e3}
-  .bp .stub{width:150px;padding:22px 16px;background:#f7fafd}
+  .bp{background:#fff;border-radius:0 0 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.12);display:flex;position:relative;--notch:var(--bg)}
+  .bp .main{flex:1;padding:20px 24px 16px;min-width:0}
+  .bp .stub{width:160px;padding:20px 16px 16px;background:#f7fafd;position:relative;border-left:2px dashed #9fb0c4;border-radius:0 0 16px 0}
+  /* 절취선: 위아래 반원 홈 + 가위 */
+  .bp .stub::before,.bp .stub::after{content:"";position:absolute;left:-13px;width:24px;height:24px;border-radius:50%;background:var(--notch)}
+  .bp .stub::before{top:-12px}.bp .stub::after{bottom:-12px}
+  .bp .cut{position:absolute;left:-13px;top:42%;width:24px;height:24px;display:grid;place-items:center;background:#fff;color:#5b6b82;font-size:19px;transform:rotate(-90deg);line-height:1}
   .bp .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--sky);letter-spacing:1px}
-  .bp .fromto{display:flex;align-items:baseline;gap:12px;margin:10px 0}
+  .bp .fromto{display:flex;align-items:baseline;gap:12px;margin:8px 0}
   .bp .fromto b{font-size:40px;font-weight:900}
   .bp .fromto i{font-style:normal;color:var(--sky)}
-  .bp .g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .bp .fromto small{font-size:12px;color:var(--sub);font-weight:600}
+  .bp .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px}
   .bp .g span{display:block;font-size:11px;color:var(--sub);letter-spacing:.5px}
   .bp .g b{font-size:17px}
-  .bp .stub span{display:block;font-size:11px;color:var(--sub);margin-top:8px}
+  .bp .stub span{display:block;font-size:11px;color:var(--sub);margin-top:7px}
   .bp .stub b{font-size:16px}
-  .barcode{display:flex;height:46px;gap:2px;margin-top:14px}
-  .barcode i{background:#111;display:block}
-  .qr{width:100px;height:100px;margin-top:12px;display:grid;grid-template-columns:repeat(15,1fr)}
-  .qr i{background:#111}.qr i.w{background:transparent}
+  .bp .stub .stubtitle{font-size:11px;font-weight:800;color:var(--sky);letter-spacing:.5px;margin:0 0 4px}
+  .bc{margin-top:12px}
+  .bc svg{display:block;width:100%}
+  .bc .txt{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:2px;text-align:center;margin-top:3px;color:#222}
+  .cutlegend{display:flex;justify-content:flex-end;gap:16px;font-size:13px;color:#cfd8e3;margin-top:10px}
+  .cutlegend b{color:#fff}
+
+  /* gate scan */
+  .scanbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+  .scanbox .row{gap:10px}
+  .scanbox input{flex:1;font:inherit;font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;padding:16px 18px;border:3px solid var(--sky);border-radius:14px;user-select:text;text-transform:uppercase;min-width:0}
+  .scanbox input:focus{outline:none;box-shadow:0 0 0 4px #bcdcfb}
+  .scanbox .row button{flex:none;border:none;border-radius:14px;padding:0 20px;font:inherit;font-size:18px;font-weight:800;background:var(--navy);color:#fff;cursor:pointer}
+  .scanbox .row button.cam{background:#eef3f9;color:var(--navy)}
+  .scanbox .tip{font-size:14px;color:var(--sub);margin-top:10px;line-height:1.5}
+  .gres{margin-top:14px;border-radius:18px;padding:22px;border:3px solid var(--line);background:#fff;min-height:150px}
+  .gres.idle{display:grid;place-items:center;color:var(--sub);font-size:18px;text-align:center;border-style:dashed}
+  .gres.g-ok{border-color:var(--ok);background:#f0fdf4}
+  .gres.g-warn{border-color:var(--warn);background:#fff7ed}
+  .gres.g-err{border-color:var(--err);background:#fef2f2}
+  .gres .h{font-size:28px;font-weight:900;letter-spacing:-.5px}
+  .gres.g-ok .h{color:var(--ok)}.gres.g-warn .h{color:var(--warn)}.gres.g-err .h{color:var(--err)}
+  .gres .why{font-size:17px;color:var(--sub);margin-top:4px}
+  .gres .kv{margin-top:14px;grid-template-columns:repeat(3,1fr);gap:12px}
+  .gres .kv div b{font-size:20px}
+  .gres .raw{margin-top:12px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--sub)}
+  .gres .row{margin-top:14px}
+  .gres .row button{flex:none;border:none;border-radius:12px;padding:12px 16px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;background:#fff;border:1px solid var(--line);color:var(--navy)}
+  .sec-h{font-size:16px;font-weight:800;color:var(--navy2);margin:18px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;font:inherit;font-size:15px;font-weight:700;color:var(--navy);cursor:pointer}
+  .chips button:active{background:#e3f0fd}
+  .fstat{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:8px;font-size:15px;color:var(--sub)}
+  .fstat b{color:var(--text);font-size:16px;min-width:84px}
+  .fstat .bar{flex:1;height:10px;background:#e8eef6;border-radius:5px;overflow:hidden}
+  .fstat .bar i{display:block;height:100%;background:var(--ok)}
+  .glog{font-size:15px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+  .glog div{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+  .glog div:last-child{border:none}
+  .glog .t{font-family:ui-monospace,Menlo,monospace;color:var(--sub);flex:none}
+  .glog .d{width:10px;height:10px;border-radius:50%;flex:none}
+  .camv{width:100%;border-radius:14px;background:#000;margin-top:14px;aspect-ratio:4/3;object-fit:cover}
 
   /* bag tag */
   .bagtag{background:#fff;border-radius:0 0 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:20px 24px;border-top:8px solid var(--gold)}
@@ -270,7 +313,7 @@
   .ad-head{display:flex;justify-content:space-between;align-items:center}
   .ad-head button{border:none;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-size:17px;font-weight:700;padding:12px 18px;cursor:pointer}
   .tabs{display:flex;gap:8px;margin-top:16px}
-  .tabs button{flex:1;padding:14px 6px;border:none;border-radius:14px;background:#dfe6ef;font:inherit;font-size:18px;font-weight:800;color:var(--sub);cursor:pointer}
+  .tabs button{flex:1;padding:14px 4px;white-space:nowrap;letter-spacing:-.5px;border:none;border-radius:14px;background:#dfe6ef;font:inherit;font-size:16px;font-weight:800;color:var(--sub);cursor:pointer}
   .tabs button.on{background:var(--navy);color:#fff}
   #ad-body{flex:1;overflow-y:auto;margin-top:14px;padding-right:2px}
   .ad-tools{display:flex;gap:10px;margin-bottom:12px}
@@ -293,7 +336,8 @@
   .modal .box.wide h2{text-align:left}
   .modal .box.wide .row{margin-top:22px}
   .pvwrap{margin-top:14px;background:#2b3442;border-radius:16px;padding:16px;overflow:hidden}
-  .pvwrap .bp{border-radius:12px;transform-origin:top left}
+  .pvwrap .bp{border-radius:12px;transform-origin:top left;--notch:#2b3442}
+  .pvwrap .bp .stub{border-radius:0 0 12px 0}
   #s-home .hero{padding:24px 34px}
   #s-home .hero h1{font-size:30px}
   #s-home .menu{gap:16px;margin-top:20px}
@@ -581,6 +625,7 @@
       <div class="ad-head"><h2>🛠 직원 관리</h2><button onclick="goHome()">나가기</button></div>
       <div class="tabs" id="ad-tabs">
         <button data-t="bookings" class="on">예약 · 탑승권</button>
+        <button data-t="gate">탑승권 스캔</button>
         <button data-t="flights">항공편 · 좌석</button>
         <button data-t="airlines">항공사</button>
         <button data-t="airports">공항</button>
@@ -666,7 +711,7 @@ function applyRemote(d){
   Object.entries(rb).forEach(([k,v])=>{ BOOKINGS[k]?clearAssign(BOOKINGS[k],v):(BOOKINGS[k]=v); });
   syncAll(); takeSnap();
   try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){}
-  if(S.cur==='admin') adTab(adCur);
+  if(S.cur==='admin'){ if(adCur==='gate') gateRefresh(); else adTab(adCur); }
   if(S.cur==='mk-flight') mkRenderFlights();
 }
 function setNet(st){
@@ -849,31 +894,50 @@ function pickSeat(id, isExit){
 }
 
 /* ========== BOARDING PASS ========== */
-function barcode(n=70){ let s=''; for(let i=0;i<n;i++){ s+=`<i style="width:${1+Math.floor(seeded(i*7+n)*3)}px"></i>`; } return s; }
-function qr(seed){ let s=''; for(let y=0;y<15;y++)for(let x=0;x<15;x++){
-  const f = (x<4&&y<4)||(x>10&&y<4)||(x<4&&y>10);
-  const on = f ? !(x%4===1&&y%4===1&& !(x===1&&y===1)) && ((x===0||x===3||y===0||y===3||x===11||x===14||y===11||y===14)||((x===1||x===2)&&(y===1||y===2))||((x===12||x===13)&&(y===1||y===2))||((x===1||x===2)&&(y===12||y===13))) : seeded(x*31+y*17+seed)>.5;
-  s+=`<i class="${on?'':'w'}"></i>`;} return s; }
-function bpHTML(b=S.bk, seat=S.seat){
+/* Code 128 (B) 바코드 — 실제로 스캐너·카메라로 읽힘 */
+const C128=('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 '+
+ '221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 '+
+ '231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 '+
+ '314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 '+
+ '111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 '+
+ '114131 311141 411131 211412 211214 211232 2331112').split(' ');
+function code128(text, h=50){
+  const vals=[104];                                   // Start B
+  for(const ch of text){ const v=ch.charCodeAt(0)-32; if(v>=0&&v<95) vals.push(v); }
+  vals.push(vals.reduce((a,v,i)=>a+(i?v*i:v),0)%103); // 체크섬
+  vals.push(106);                                     // Stop
+  let x=10, rects='';                                 // 앞뒤 10모듈 여백
+  vals.forEach(v=>{ [...C128[v]].forEach((w,i)=>{ w=+w; if(i%2===0) rects+=`<rect x="${x}" y="0" width="${w}" height="${h}"/>`; x+=w; }); });
+  return `<svg viewBox="0 0 ${x+10} ${h}" height="${h}" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#111">${rects}</svg>`;
+}
+/* 탑승권 바코드 내용: "예약번호 편명 좌석"  예) K7X2QP KE017 32A */
+const bpData = (code,b,seat) => `${code} ${b.flight.replace(/\s/g,'')} ${seat&&seat!=='미정'?seat:'-'}`;
+function bpHTML(b=S.bk, seat=S.seat, code=S.code_key){
   const seq = String(100+Math.floor(seeded(b.flight.length*3)*200)).padStart(3,'0');
+  const data = bpData(code,b,seat);
   return `<div class="bp"><div class="main">
-    <div class="top"><span>${b.airline}</span><span>BOARDING PASS · 탑승권</span></div>
-    <div style="font-size:16px;font-weight:800;margin-top:10px">${esc(b.ename)}</div>
-    <div class="fromto"><b>${b.from}</b><i>✈</i><b>${b.to}</b></div>
+    <div class="top"><span>${esc(b.airline)}</span><span>BOARDING PASS · 탑승권</span></div>
+    <div style="font-size:16px;font-weight:800;margin-top:8px">${esc(b.ename)}</div>
+    <div class="fromto"><b>${esc(b.from)}</b><small>${esc(b.fromC||'')}</small><i>✈</i><b>${esc(b.to)}</b><small>${esc(b.toC||'')}</small></div>
     <div class="g">
-      <div><span>FLIGHT</span><b>${b.flight}</b></div>
-      <div><span>DATE</span><b>${b.date.slice(5)}</b></div>
-      <div><span>GATE</span><b>${b.gate}</b></div>
-      <div><span>BOARDING</span><b>${b.board}</b></div>
-      <div><span>SEAT</span><b style="color:var(--sky);font-size:22px">${seat}</b></div>
+      <div><span>FLIGHT</span><b>${esc(b.flight)}</b></div>
+      <div><span>DATE</span><b>${esc(b.date.slice(5))}</b></div>
+      <div><span>DEPARTS</span><b>${esc(b.dep)}</b></div>
+      <div><span>GATE</span><b>${esc(b.gate)}</b></div>
+      <div><span>BOARDING</span><b>${esc(b.board)}</b></div>
+      <div><span>SEAT</span><b style="color:var(--sky);font-size:22px">${esc(seat)}</b></div>
+      <div><span>CLASS</span><b>${esc((b.cls||'').replace(/\s*\(.*\)/,'')||'일반석')}</b></div>
+      <div><span>BOOKING REF</span><b>${esc(code||'')}</b></div>
       <div><span>SEQ</span><b>${seq}</b></div>
     </div>
-    <div class="barcode">${barcode()}</div>
-  </div><div class="stub">
-    <span>FLIGHT</span><b>${b.flight}</b>
-    <span>SEAT</span><b>${seat}</b>
-    <span>GATE</span><b>${b.gate}</b>
-    <div class="qr">${qr(b.flight.length)}</div>
+    <div class="bc">${code128(data,52)}<div class="txt">${esc(data)}</div></div>
+  </div><div class="stub"><span class="cut">✂</span>
+    <div class="stubtitle">승객 보관용</div>
+    <span>NAME</span><b style="font-size:13px">${esc(b.ename.split(' /')[0])}</b>
+    <span>FLIGHT</span><b>${esc(b.flight)}</b>
+    <span>SEAT · GATE</span><b>${esc(seat)} · ${esc(b.gate)}</b>
+    <span>BOARDING</span><b>${esc(b.board)}</b>
+    <div class="bc">${code128(code||'',40)}<div class="txt">${esc(code||'')}</div></div>
   </div></div>`;
 }
 function printBP(){
@@ -957,7 +1021,7 @@ function weighed(w){
   const b=S.bk, tagNo = '0'+(b.flight.startsWith('KE')?'180':'988')+String(482910+S.bagIdx*7+b.flight.length).padStart(6,'0');
   const tw=$('tagwrap');
   tw.innerHTML=`<div class="bagtag"><div class="dest"><b>${b.to}</b><span>${b.toC}<br><b style="color:var(--text)">${b.flight}</b> · ${b.date.slice(5)}</span></div>
-    <div class="barcode" style="height:54px">${barcode(90+S.bagIdx)}</div>
+    <div class="bc">${code128(tagNo,54)}</div>
     <div class="info"><span>TAG <b>${tagNo}</b></span><span><b>${w.toFixed(1)}kg</b> · ${S.bagIdx+1}/${S.bagsToDrop}</span><span>${b.ename.split(' /')[0]}</span></div></div>`;
   tw.style.setProperty('--h', tw.scrollHeight+'px');
   later(()=>tw.classList.add('out'),300);
@@ -1127,7 +1191,7 @@ document.querySelectorAll('#ad-tabs button').forEach(b=>b.onclick=()=>adTab(b.da
 function adTab(t){
   adCur=t;
   document.querySelectorAll('#ad-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  ({bookings:adBookings, flights:adFlights, airlines:adAirlines, airports:adAirports})[t]();
+  ({bookings:adBookings, gate:adGate, flights:adFlights, airlines:adAirlines, airports:adAirports})[t]();
 }
 const opt = (obj, sel) => Object.entries(obj).map(([v,l])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('');
 function warn(msg){ modal(`<h2>확인해 주세요</h2><p>${msg}</p><div class="row"><button class="btn primary" onclick="closeModal()">확인</button></div>`); }
@@ -1139,6 +1203,7 @@ const M = id => $('m-'+id);
 
 /* --- 예약 · 탑승권 --- */
 function bkStatus(b){
+  if(b.boarded) return `<span class="tag ok" style="background:var(--ok);color:#fff">탑승 완료 ${esc(b.boardedAt||'')}</span>`;
   if(b.bagsDone) return '<span class="tag ok">수하물 완료</span>';
   if(b.checked) return `<span class="tag ok">체크인 ${esc(b.seat)}</span>`;
   return '<span class="tag wait">체크인 전</span>';
@@ -1154,15 +1219,17 @@ function adBookings(){
     </div>`).join('') : '<div class="ad-empty">예약이 없습니다</div>');
 }
 function fitBP(wrap){
-  const bp=wrap.querySelector('.bp'), box=wrap.clientWidth-32, w=Math.max(600,box);
+  const inner=$('pvinner')||wrap, bp=wrap.querySelector('.bp'), box=wrap.clientWidth-32, w=Math.max(600,box);
   bp.style.width=w+'px'; const s=Math.min(1,box/w); bp.style.transform=`scale(${s})`;
-  wrap.style.height=(bp.offsetHeight*s+32)+'px';
+  inner.style.height=(bp.offsetHeight*s+12)+'px';
 }
 function bkPreview(c){
   const b=BOOKINGS[c];
   modal(`<h2>탑승권 미리보기</h2><p style="font-size:16px">예약번호 <b>${c}</b> · ${esc(b.name)} · ${bkStatus(b)}</p>
-    <div class="pvwrap" id="pvwrap">${bpHTML(b, b.seat||b.presetSeat||'미정')}</div>
-    <div class="row"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn primary" onclick="bkEdit('${c}')">편집</button></div>`, true);
+    <div class="pvwrap" id="pvwrap"><div id="pvinner">${bpHTML(b, b.seat||b.presetSeat||'미정', c)}</div>
+      <div class="cutlegend"><span>✂ 점선 = <b>절취선</b></span><span>왼쪽: 게이트 회수용 · 오른쪽: <b>승객 보관용</b></span></div></div>
+    <p style="font-size:14px;margin-top:10px">바코드 내용: <b style="font-family:ui-monospace,Menlo,monospace">${esc(bpData(c,b,b.seat||'미정'))}</b></p>
+    <div class="row"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn ghost" onclick="closeModal();adTab('gate');gateScan('${esc(bpData(c,b,b.seat||'미정'))}')">스캔 테스트</button><button class="btn primary" onclick="bkEdit('${c}')">편집</button></div>`, true);
   fitBP($('pvwrap'));
 }
 function bkEdit(c){
@@ -1212,9 +1279,108 @@ function bkDel(c){
   });
 }
 function bkResetAll(){
-  confirmBox('체크인 기록을 초기화할까요?','모든 예약이 "체크인 전" 상태로 돌아갑니다.<br>(예약 자체는 지워지지 않습니다)','초기화',()=>{
-    Object.values(BOOKINGS).forEach(b=>{ b.checked=false; b.seat=null; b.bagsDone=false; }); saveDB(); adBookings();
+  confirmBox('체크인 기록을 초기화할까요?','모든 예약이 "체크인 전" 상태로 돌아갑니다.<br>(체크인·수하물·탑승 기록만 지우고 예약은 남습니다)','초기화',()=>{
+    Object.values(BOOKINGS).forEach(b=>{ b.checked=false; b.seat=null; b.bagsDone=false; b.boarded=false; b.boardedAt=null; }); saveDB(); adBookings();
   });
+}
+
+/* --- 탑승권 스캔 (게이트) ---
+   USB/블루투스 바코드 스캐너는 키보드처럼 글자를 입력하고 Enter를 보내므로 입력칸에 그대로 들어옵니다.
+   카메라 스캔은 BarcodeDetector를 지원하는 브라우저(안드로이드 크롬, 맥 크롬 등)에서만 동작합니다. */
+let gateLast=null, gateLog=[], camStream=null, camTimer=null;
+const nowHM = () => new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+function adGate(){
+  const canCam = 'BarcodeDetector' in window;
+  $('ad-body').innerHTML = `
+    <div class="scanbox">
+      <div class="row">
+        <input id="g-in" placeholder="여기에 탑승권 바코드를 찍으세요" autocomplete="off" spellcheck="false">
+        <button onclick="gateScan($('g-in').value)">확인</button>
+        ${canCam?'<button class="cam" onclick="camOpen()">📷 카메라</button>':''}
+      </div>
+      <div class="tip">바코드 스캐너로 찍으면 자동으로 확인됩니다. 스캐너가 없으면 예약번호를 직접 입력하고 Enter를 누르세요.${canCam?'':'<br>이 브라우저는 카메라 스캔을 지원하지 않습니다. (안드로이드·맥 크롬에서 가능)'}</div>
+    </div>
+    <div id="g-res"></div>
+    <div class="sec-h">🧪 테스트용 — 체크인된 탑승권 눌러서 찍기</div>
+    <div class="chips" id="g-chips"></div>
+    <div class="sec-h">✈️ 항공편별 탑승 현황</div>
+    <div id="g-stat"></div>
+    <div class="sec-h">🕘 최근 스캔 기록</div>
+    <div class="glog" id="g-log"></div>`;
+  const inp=$('g-in');
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); gateScan(inp.value); } });
+  gateRefresh(); setTimeout(()=>inp.focus(),50);
+}
+function gateRefresh(){
+  if(!$('g-res')) return;
+  gateRender();
+  const checked=Object.entries(BOOKINGS).filter(([,b])=>b.checked);
+  $('g-chips').innerHTML = checked.length ? checked.map(([c,b])=>`<button onclick="gateScan('${esc(bpData(c,b,b.seat))}')">${b.boarded?'✅':'🎫'} ${esc(b.name)} · ${esc(b.flight)} ${esc(b.seat)}</button>`).join('')
+    : '<span style="color:var(--sub);font-size:15px">체크인된 탑승권이 없습니다. 키오스크에서 탑승권을 먼저 발급해 주세요.</span>';
+  $('g-stat').innerHTML = DB.flights.map(f=>{
+    const bs=Object.values(BOOKINGS).filter(b=>b.flightId===f.id), ck=bs.filter(b=>b.checked).length, bd=bs.filter(b=>b.boarded).length;
+    return `<div class="fstat"><b>${esc(flightCode(f))}</b><span>${esc(f.from)}→${esc(f.to)} · 게이트 ${esc(f.gate)}</span><div class="bar"><i style="width:${ck?bd/ck*100:0}%"></i></div><span>탑승 <b style="min-width:0">${bd}</b> / 체크인 ${ck} / 예약 ${bs.length}</span></div>`;
+  }).join('') || '<div class="ad-empty">항공편이 없습니다</div>';
+  $('g-log').innerHTML = gateLog.length ? gateLog.map(l=>`<div><span class="t">${l.t}</span><span class="d" style="background:var(--${l.st==='ok'?'ok':l.st==='warn'?'warn':'err'})"></span><span>${l.msg}</span></div>`).join('')
+    : '<div style="color:var(--sub)">아직 스캔한 탑승권이 없습니다</div>';
+}
+function gateRender(){
+  const r=gateLast, el=$('g-res'); if(!el) return;
+  if(!r){ el.className='gres idle'; el.innerHTML='📷 탑승권 바코드를 찍으면<br>여기에 확인 결과가 나옵니다'; return; }
+  el.className='gres g-'+r.st;
+  const b=r.b;
+  el.innerHTML = `<div class="h">${r.h}</div><div class="why">${r.why||''}</div>
+    ${b?`<div class="kv">
+      <div><span>승객</span><b>${esc(b.name)}</b></div>
+      <div><span>항공편</span><b>${esc(b.flight)}</b></div>
+      <div><span>좌석</span><b>${esc(b.seat||'—')}</b></div>
+      <div><span>노선</span><b>${esc(b.from)}→${esc(b.to)}</b></div>
+      <div><span>탑승구</span><b>${esc(b.gate)}</b></div>
+      <div><span>탑승 시작</span><b>${esc(b.board)}</b></div>
+    </div>`:''}
+    <div class="raw">스캔 내용: ${esc(r.raw)}</div>
+    ${b&&b.boarded&&r.st!=='err'?`<div class="row"><button onclick="gateUndo('${r.code}')">↩ 탑승 취소</button><button onclick="bkPreview('${r.code}')">탑승권 보기</button></div>`:''}
+    ${b&&(!b.boarded||r.st==='err')?`<div class="row"><button onclick="bkPreview('${r.code}')">탑승권 보기</button></div>`:''}`;
+}
+function gateScan(raw){
+  raw=String(raw||'').trim().toUpperCase();
+  const inp=$('g-in'); if(inp){ inp.value=''; inp.focus(); }
+  if(!raw) return;
+  const [code, fl, seat] = raw.split(/\s+/), b=BOOKINGS[code];
+  let r={raw, code, b};
+  if(!b) r={...r, st:'err', h:'❌ 등록되지 않은 탑승권', why:'예약번호를 찾을 수 없습니다'};
+  else if(!b.checked) r={...r, st:'err', h:'❌ 체크인되지 않은 예약', why:'키오스크에서 탑승권을 먼저 발급받아야 합니다'};
+  else if(fl && fl!==b.flight.replace(/\s/g,'')) r={...r, st:'err', h:'❌ 항공편이 다른 탑승권', why:`이 표는 ${esc(fl)} 편이지만 현재 예약은 ${esc(b.flight)} 편입니다 · 재발급 필요`};
+  else if(seat && seat!=='-' && seat!==b.seat) r={...r, st:'err', h:'❌ 좌석이 바뀐 탑승권', why:`표의 좌석 ${esc(seat)} → 현재 좌석 ${esc(b.seat)} · 재발급 필요`};
+  else if(b.boarded) r={...r, st:'warn', h:'⚠️ 이미 탑승 처리됨', why:`${esc(b.boardedAt||'')}에 이미 스캔된 탑승권입니다 (중복 스캔)`};
+  else { b.boarded=true; b.boardedAt=nowHM(); saveDB(); r={...r, st:'ok', h:'✅ 탑승 확인', why:`${esc(b.name)}님 탑승 처리되었습니다`}; }
+  gateLast=r;
+  gateLog.unshift({t:nowHM(), st:r.st, msg:`${r.h.replace(/^\S+\s/,'')} · ${esc(b?b.name+' '+b.flight:raw)}`});
+  gateLog=gateLog.slice(0,10);
+  gateRefresh();
+  try{ const a=new (window.AudioContext||window.webkitAudioContext)(), o=a.createOscillator(); o.frequency.value=r.st==='ok'?1200:300; o.connect(a.destination); o.start(); o.stop(a.currentTime+(r.st==='ok'?.12:.35)); }catch(e){}
+}
+function gateUndo(code){
+  const b=BOOKINGS[code]; if(!b) return;
+  b.boarded=false; b.boardedAt=null; saveDB();
+  gateLast={raw:code, code, b, st:'warn', h:'↩ 탑승 취소됨', why:`${esc(b.name)}님의 탑승 처리를 취소했습니다`};
+  gateRefresh();
+}
+async function camOpen(){
+  modal(`<h2>카메라로 스캔</h2><p style="font-size:16px">탑승권 바코드를 화면 가운데에 맞춰주세요</p><video id="camv" class="camv" playsinline muted></video><div class="row"><button class="btn ghost" onclick="camClose()">닫기</button></div>`, true);
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=$('camv'); v.srcObject=camStream; await v.play();
+    const det=new BarcodeDetector({formats:['code_128']});
+    camTimer=setInterval(async()=>{
+      try{ const r=await det.detect(v); if(r.length){ const val=r[0].rawValue; camClose(); gateScan(val); } }catch(e){}
+    },250);
+  }catch(e){ camClose(); warn('카메라를 열 수 없습니다.<br>브라우저의 카메라 권한을 확인해 주세요.'); }
+}
+function camClose(){
+  clearInterval(camTimer); camTimer=null;
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  closeModal();
 }
 
 /* --- 항공편 · 좌석 --- */
